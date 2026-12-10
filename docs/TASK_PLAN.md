@@ -38,3 +38,13 @@ Publish the verified commit, compare its local and remote SHA, and open a non-dr
 - [x] Review the staged changes and verify the original academic files and installed skills.
 
 Publish the verified commit, compare local and remote SHAs, and open a non-draft pull request against `main`.
+
+# Phase 5 task plan
+
+- [x] Confirm PR #5 was merged and branch from current remote `main`.
+- [x] Audit application code, transaction boundaries, queries, and desktop workflows.
+- [x] Fix confirmed defects and add focused regressions. Measure the slot query and bound the Overview's recent results.
+- [x] Run the database and Swing suites. Review all eight screens and key dialogs at four window sizes.
+- [x] Verify the academic and skill baselines and review the publication contents.
+
+Publish the verified commit, compare its local and remote SHAs, and open a non-draft pull request against `main` from `rebuild/05-quality-assurance`.

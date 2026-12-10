@@ -136,17 +136,30 @@ final class Controls {
             from.setToolTipText("YYYY-MM-DD");
             through.setToolTipText("YYYY-MM-DD, inclusive");
             Runnable apply = () -> {
+                if (from.getText().isBlank() && through.getText().isBlank()) {
+                    active = DateRange.allTime();
+                    error.accept("");
+                    refresh.run();
+                    return;
+                }
                 try {
                     LocalDate first = day(from);
                     LocalDate last = day(through);
+                    if (last.isBefore(first)) {
+                        error.accept("Through date must be on or after From date.");
+                        through.requestFocusInWindow();
+                        return;
+                    }
                     active = new DateRange(first, last.plusDays(1));
                 } catch (IllegalArgumentException | java.time.DateTimeException failure) {
-                    error.accept("Enter a valid From and Through date in YYYY-MM-DD order.");
+                    error.accept(failure.getMessage());
                     return;
                 }
                 error.accept("");
                 refresh.run();
             };
+            Controls.onText(from, () -> error.accept(""));
+            Controls.onText(through, () -> error.accept(""));
             from.addActionListener(event -> apply.run());
             through.addActionListener(event -> apply.run());
             JPanel panel = Controls.toolbar(prefix);
@@ -169,14 +182,15 @@ final class Controls {
     }
 
     static LocalDate day(JTextField input) {
+        String message = input.getName() + " must be a valid date in YYYY-MM-DD format.";
         try {
             String text = input.getText().strip();
             if (!text.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
-                throw new IllegalArgumentException("Enter a date in YYYY-MM-DD format.");
+                throw new IllegalArgumentException(message);
             }
             return LocalDate.parse(text);
         } catch (DateTimeParseException error) {
-            throw new IllegalArgumentException("Enter a date in YYYY-MM-DD format.");
+            throw new IllegalArgumentException(message);
         }
     }
 }

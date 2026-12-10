@@ -41,8 +41,15 @@ public final class Database {
 
     private static void verify(DatabaseSettings settings) {
         try (Connection connection = open(settings)) {
-            if (!connection.isValid(5)) {
-                throw DatabaseException.from(new SQLException("Database check failed", "08006"));
+            try (var statement = connection.prepareStatement("""
+                    SELECT to_regclass('customer') IS NOT NULL AND to_regclass('barber') IS NOT NULL
+                       AND to_regclass('service') IS NOT NULL AND to_regclass('barber_service') IS NOT NULL
+                       AND to_regclass('availability') IS NOT NULL AND to_regclass('appointment') IS NOT NULL
+                       AND to_regclass('review') IS NOT NULL
+                    """); var result = statement.executeQuery()) {
+                if (!result.next() || !result.getBoolean(1)) {
+                    throw DatabaseException.configuration("The expected KA-Barbershop schema is missing from this database.");
+                }
             }
         } catch (SQLException error) {
             throw DatabaseException.from(error);

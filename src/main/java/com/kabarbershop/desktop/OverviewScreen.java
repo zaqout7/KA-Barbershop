@@ -21,13 +21,14 @@ final class OverviewScreen extends Screen {
                             List<BarberWorkload> workload) {}
 
     private final JTextField date = Controls.input("Schedule date", 10);
-    private LocalDate day = LocalDate.now(Format.SHOP_ZONE);
+    private LocalDate day;
+    private final JLabel scope = Theme.muted("");
     private final JLabel upcoming = Controls.metric("Upcoming");
     private final JLabel completed = Controls.metric("Completed");
     private final JLabel canceled = Controls.metric("Canceled");
     private final JLabel missed = Controls.metric("Not attended");
-    private final JLabel sales = Controls.metric("Completed revenue");
-    private final JLabel commission = Controls.metric("Barber commissions");
+    private final JLabel sales = Controls.metric("Completed sales");
+    private final JLabel commission = Controls.metric("Commissions");
     private final DataTable<ScheduleEntry> schedule = new DataTable<>("Daily schedule",
             col("Time", 72, row -> Format.TIME.format(row.start())),
             col("Customer", 136, ScheduleEntry::customer), col("Barber", 127, ScheduleEntry::barber),
@@ -38,17 +39,18 @@ final class OverviewScreen extends Screen {
     private final DataTable<ScheduleEntry> recent = new DataTable<>("Recent appointments",
             time("Start", 160, ScheduleEntry::start), col("Customer", 144, ScheduleEntry::customer),
             col("Barber", 132, ScheduleEntry::barber), col("Service", 169, ScheduleEntry::service),
-            col("Status", 98, row -> row.appointment().status()), money("Price", 95, row -> row.appointment().price()));
+            col("Status", 116, row -> row.appointment().status()), money("Price", 95, row -> row.appointment().price()));
 
     OverviewScreen(DesktopWindow window) {
         super(window);
+        day = window.shopNow().toLocalDate();
         date.setText(day.toString());
         date.setToolTipText("YYYY-MM-DD in shop time");
         date.addActionListener(event -> applyDate());
         addControls(Controls.rows(Controls.toolbar(Controls.field("Schedule date", date),
                 Theme.button("Show date", Glyph.CALENDAR, false, this::applyDate),
                 Theme.button("Today", null, false, () -> {
-                    date.setText(LocalDate.now(Format.SHOP_ZONE).toString());
+                    date.setText(window.shopNow().toLocalDate().toString());
                     applyDate();
                 })),
                 Controls.toolbar(
@@ -61,7 +63,10 @@ final class OverviewScreen extends Screen {
         schedule.onOpen(row -> AppointmentsScreen.showDetails(window, row));
         recent.onOpen(row -> AppointmentsScreen.showDetails(window, row));
         JPanel center = Theme.clear(new BorderLayout(0, 14));
-        center.add(Controls.summary(upcoming, completed, canceled, missed, sales, commission), BorderLayout.NORTH);
+        JPanel figures = Theme.clear(new BorderLayout(0, 5));
+        figures.add(scope, BorderLayout.NORTH);
+        figures.add(Controls.summary(upcoming, completed, canceled, missed, sales, commission), BorderLayout.SOUTH);
+        center.add(figures, BorderLayout.NORTH);
         JPanel daily = Controls.split(Controls.section("Daily schedule", schedule),
                 Controls.section("Barber workload", workload), 0.68, 15);
         JPanel tables = Controls.stack(daily, Controls.section("Recent appointments · all dates", recent), 0.57, 13);
@@ -85,9 +90,10 @@ final class OverviewScreen extends Screen {
         LocalDate requested = day;
         DateRange range = DateRange.day(requested);
         load(() -> new Snapshot(data.reports.dailySchedule(requested),
-                        ShopData.latest(data.reports.schedule(DateRange.allTime())).stream().limit(8).toList(),
+                        data.reports.recentSchedule(8),
                         data.reports.statusCounts(range), data.reports.revenueTotals(range), data.reports.barberWorkload(range)),
                 result -> {
+                    scope.setText("Daily figures · " + Format.DATE.format(requested));
                     upcoming.setText(result.counts.get(AppointmentStatus.UPCOMING).toString());
                     completed.setText(result.counts.get(AppointmentStatus.COMPLETED).toString());
                     canceled.setText(result.counts.get(AppointmentStatus.CANCELED).toString());

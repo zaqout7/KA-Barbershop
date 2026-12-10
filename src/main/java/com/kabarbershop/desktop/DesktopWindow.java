@@ -45,6 +45,8 @@ public final class DesktopWindow extends JFrame {
     }
 
     private final Database database;
+    private final java.time.Clock clock;
+    private final JLabel saved = Theme.muted("");
     final ShopData data;
     private final CardLayout cards = new CardLayout();
     private final JPanel screens = Theme.clear(cards);
@@ -57,18 +59,28 @@ public final class DesktopWindow extends JFrame {
     private boolean connected;
     private boolean checking;
     private long request;
+    private long connectionRequest;
     private String disconnected = "Connect to PostgreSQL to view shop records.";
 
     public static void open() {
+        open(java.time.Clock.system(Format.SHOP_ZONE));
+    }
+
+    static void open(java.time.Clock clock) {
+        open(clock, new Database());
+    }
+
+    static void open(java.time.Clock clock, Database database) {
         Theme.install();
-        DesktopWindow window = new DesktopWindow(new Database());
+        DesktopWindow window = new DesktopWindow(database, clock);
         window.setVisible(true);
         window.verify();
     }
 
-    private DesktopWindow(Database database) {
+    private DesktopWindow(Database database, java.time.Clock clock) {
         super("K&A Barbershop");
         this.database = database;
+        this.clock = clock.withZone(Format.SHOP_ZONE);
         data = new ShopData(database);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(980, 620));
@@ -94,6 +106,8 @@ public final class DesktopWindow extends JFrame {
         JPanel footer = Theme.clear(new BorderLayout());
         footer.add(Theme.muted("Shop time  ·  Asia/Hebron"), BorderLayout.WEST);
         footer.add(Theme.muted("Amounts in ILS"), BorderLayout.EAST);
+        saved.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        footer.add(saved, BorderLayout.CENTER);
         content.add(footer, BorderLayout.SOUTH);
         add(content, BorderLayout.CENTER);
 
@@ -174,6 +188,7 @@ public final class DesktopWindow extends JFrame {
 
     void navigate(Route destination) {
         request++;
+        saved.setText("");
         route = destination;
         title.setText(route.label);
         description.setText(route.description);
@@ -228,20 +243,28 @@ public final class DesktopWindow extends JFrame {
     }
 
     private void switchConnection(Runnable check, boolean keepOnFailure, Runnable success, Consumer<String> failure) {
+        long current = ++connectionRequest;
         request++;
         checking = true;
+        saved.setText("");
         status.setText("Checking connection");
         showCurrent();
         run(() -> {
             check.run();
             return null;
         }, ignored -> {
+            if (current != connectionRequest) {
+                return;
+            }
             checking = false;
             connected = true;
             status.setText("Connected to PostgreSQL");
             success.run();
             showCurrent();
         }, problem -> {
+            if (current != connectionRequest) {
+                return;
+            }
             checking = false;
             String message = friendly(problem);
             if (!keepOnFailure || !connected) {
@@ -300,6 +323,7 @@ public final class DesktopWindow extends JFrame {
     private void disconnect(String message) {
         request++;
         connected = false;
+        saved.setText("");
         disconnected = message;
         status.setText("Database disconnected");
         showCurrent();
@@ -310,11 +334,13 @@ public final class DesktopWindow extends JFrame {
     }
 
     void save(Runnable work, Runnable success, Consumer<String> failure) {
+        saved.setText("");
         run(() -> {
             work.run();
             return null;
         }, ignored -> {
             success.run();
+            saved.setText("Changes saved");
             refresh();
         }, problem -> {
             if (isDisconnected(problem)) {
@@ -322,6 +348,10 @@ public final class DesktopWindow extends JFrame {
             }
             failure.accept(friendly(problem));
         });
+    }
+
+    java.time.LocalDateTime shopNow() {
+        return java.time.LocalDateTime.now(clock);
     }
 
     private static boolean isDisconnected(Throwable problem) {
