@@ -41,3 +41,11 @@ scripts/setup-cloud.sh java -jar target/ka-barbershop-0.1.0-SNAPSHOT.jar
 The verification command configures the toolchain if needed, builds the JAR, loads and checks the academic SQL, reads seeded data through JDBC, and launches Swing under Xvfb. It writes a local screenshot to `target/foundation-swing.png`. Launching the JAR directly requires an active desktop display.
 
 Treat `work/` and `target/` as local build output. They can be added to the checkout's `.git/info/exclude` without editing the original `.gitignore`.
+
+# Phase 2 progress
+
+- Confirmed pull request #2 was merged, fetched remote `main` at `5965b9de5b3a0c6add5325c811a37bcd777aa118`, and created `rebuild/02-database` from that revision. Reused the Java 21.0.13.1, Maven 3.9.12, PostgreSQL 17.12, and pgJDBC 42.7.15 toolchain and repository skills.
+- Added JDBC configuration and errors, seven model records and table DAOs, three transaction services, and reporting. Kept the academic SQL and ERD files intact.
+- `scripts/verify-foundation.sh --database` passed Maven `clean verify`, the original schema checks, and six integration groups on a disposable native PostgreSQL server. The checks covered all seven tables, 41 seed rows, eight appointments, CRUD and constraints, business rules, transaction rollback, concurrent writes, and recovery after stopping and restarting PostgreSQL.
+- Seed status counts were five completed, one upcoming, one canceled, and one not attended. Completed revenue was ILS 113.00, commissions were ILS 49.20, and net shop revenue was ILS 63.80. Both bounded and all-time reports matched the seed expectations.
+- The default `scripts/verify-foundation.sh` smoke run also passed, including JDBC connectivity and Swing rendering under Xvfb.

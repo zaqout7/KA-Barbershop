@@ -17,3 +17,9 @@ Phase 1 adds the Java 21 Maven project, a native Swing settings window, reposito
 Local verification passed for Java compilation, native PostgreSQL schema and seed loading, JDBC connectivity, and Swing rendering. The Phase 1 pull request against `main` is the publishing checkpoint.
 
 See [progress](PROGRESS.md) for the toolchain and verification, [findings](FINDINGS.md) for the original database, and [the plan](TASK_PLAN.md) for the publishing checkpoint.
+
+Phase 1 was merged into `main` in [pull request #2](https://github.com/zaqout7/KA-Barbershop/pull/2).
+
+## Phase 2 — PostgreSQL integration and business logic
+
+The database foundation adds session and environment connection settings, seven table DAOs, transactional catalog, scheduling, and review services, and completed-only financial reporting. Maven and the disposable PostgreSQL integration suite passed. The Phase 2 publishing checkpoint is the pull request from `rebuild/02-database` into `main`.

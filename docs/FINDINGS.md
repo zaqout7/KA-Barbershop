@@ -1,4 +1,4 @@
-# Phase 1 findings
+# Database findings
 
 ## Original files
 
@@ -26,3 +26,11 @@ The partial unique index on `appointment(availability_id)` applies to `upcoming`
 - Reviews can be added to appointments in any status. The DDL constrains valid status values and leaves transitions and review eligibility to future business rules.
 - `INT` keys have no generated defaults. Future writers need an explicit ID allocation strategy that works concurrently. Phone and service-name uniqueness uses stored values, so normalization policy also needs a decision.
 - `TIMESTAMP` stores wall-clock values without a time zone. The application should attach `Asia/Hebron` explicitly when converting to instants and decide how to handle ambiguous or missing local times around offset transitions.
+
+## Phase 2 enforcement and limits
+
+- The services serialize application writes using a transaction-scoped advisory lock. Booking and availability checks use half-open intervals. The tests exercised competing writers on independent JDBC connections for the same slot, overlapping slots for one barber, and the same customer across two barbers. Serializing writes is suitable for the expected desktop workload and limits concurrent write throughput.
+- Direct SQL that omits the advisory lock can bypass overlap, barber identity, service duration, review eligibility, status transition, and financial snapshot rules. Existing legacy data can still contain these inconsistencies. The original partial unique index, foreign keys, and other declared constraints continue to apply to every writer.
+- IDs are allocated under a table write lock from the current maximum. This preserves the original schema and prevents duplicate allocation during concurrent inserts. Deleting the highest ID may allow its reuse, so the ID is unsuitable as a permanent external reference after deletion.
+- Rescheduling changes the current slot without keeping a separate reschedule log. Terminal appointments remain in the current slot, and deleting them deliberately follows the original review cascade. Availability edits cannot move stored appointment history.
+- Reports use slot start as the business date. Shop time is stored as local wall-clock values, so the original schema has no offset or daylight-saving disambiguation. Financial reports aggregate booked snapshots and use current catalog names for display.
