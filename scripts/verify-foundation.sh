@@ -2,6 +2,10 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+if (($# > 1)) || [[ ${1:-} != '' && $1 != --database ]]; then
+    printf 'Usage: %s [--database]\n' "$0" >&2
+    exit 2
+fi
 if [[ -z ${KA_RUNTIME_CLASSPATH:-} ]]; then
     exec scripts/setup-cloud.sh "$PWD/scripts/verify-foundation.sh" "$@"
 fi
@@ -38,7 +42,8 @@ db_password=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
 initdb -D "$scratch/data" --username=postgres --auth-local=trust --auth-host=scram-sha-256 \
     --pwfile="$scratch/password" --encoding=UTF8 --no-locale >/dev/null
 rm -- "$scratch/password"
-pg_ctl -D "$scratch/data" -o "-h 127.0.0.1 -p $port -k $scratch -c timezone=Asia/Hebron" \
+server_options="-h 127.0.0.1 -p $port -k $scratch -c timezone=Asia/Hebron"
+pg_ctl -D "$scratch/data" -o "$server_options" \
     -l "$scratch/server.log" --wait start
 
 connection=(--host="$scratch" --port="$port" --username=postgres --no-password)
@@ -48,7 +53,15 @@ psql "${connection[@]}" --dbname=ka_foundation -X -v ON_ERROR_STOP=1 --single-tr
 psql "${connection[@]}" --dbname=ka_foundation -X -v ON_ERROR_STOP=1 \
     --file=src/test/resources/verify-schema.sql
 
-KA_SMOKE_JDBC_URL="jdbc:postgresql://127.0.0.1:$port/ka_foundation?connectTimeout=5&socketTimeout=10" \
+jdbc_url="jdbc:postgresql://127.0.0.1:$port/ka_foundation?connectTimeout=5&socketTimeout=10"
+if [[ ${1:-} == --database ]]; then
+    KA_DB_URL="$jdbc_url" KA_DB_USER=postgres KA_DB_PASSWORD="$db_password" \
+        java -cp "target/test-classes:target/classes:$KA_RUNTIME_CLASSPATH" \
+        com.kabarbershop.database.DatabaseIntegration "$scratch/data" "$scratch/server.log" "$server_options"
+    exit
+fi
+
+KA_SMOKE_JDBC_URL="$jdbc_url" \
 KA_SMOKE_DB_PASSWORD="$db_password" \
     xvfb-run --auto-servernum --server-args='-screen 0 1280x800x24' \
     java -cp "target/test-classes:target/classes:$KA_RUNTIME_CLASSPATH" \

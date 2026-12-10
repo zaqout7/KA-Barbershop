@@ -1,0 +1,65 @@
+package com.kabarbershop.database;
+
+import com.kabarbershop.model.Availability;
+import com.kabarbershop.model.DateRange;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public final class AvailabilityDao extends JdbcDao<Availability> {
+    public AvailabilityDao(Database database) {
+        super(database, "availability", "availability_id");
+    }
+
+    public List<Availability> byBarber(int barberId, DateRange range, boolean openOnly) {
+        return database.read(connection -> query(connection, this::map, """
+                SELECT av.* FROM availability av
+                WHERE av.barber_id = ?
+                  AND av.starttime >= COALESCE(?, '-infinity'::timestamp)
+                  AND av.starttime < COALESCE(?, 'infinity'::timestamp)
+                  AND (NOT ? OR NOT EXISTS (
+                      SELECT 1 FROM appointment a
+                      JOIN availability booked ON booked.availability_id = a.availability_id
+                      JOIN barber_service bs ON bs.barber_service_id = a.barber_service_id
+                      WHERE a.status IN ('upcoming', 'completed')
+                        AND (booked.barber_id = av.barber_id OR bs.barber_id = av.barber_id)
+                        AND booked.starttime < av.endtime AND booked.endtime > av.starttime))
+                ORDER BY av.starttime, av.availability_id
+                """, barberId, range.startTime(), range.endTime(), openOnly));
+    }
+
+    boolean overlaps(Connection connection, int barberId, LocalDateTime start, LocalDateTime end, Integer excludedId)
+            throws SQLException {
+        return exists(connection, """
+                SELECT 1 FROM availability
+                WHERE barber_id = ? AND starttime < ? AND endtime > ?
+                  AND availability_id IS DISTINCT FROM ?
+                LIMIT 1
+                """, barberId, end, start, excludedId);
+    }
+
+    boolean hasAppointments(Connection connection, int id) throws SQLException {
+        return exists(connection, "SELECT 1 FROM appointment WHERE availability_id = ? LIMIT 1", id);
+    }
+
+    Availability insert(Connection connection, int barberId, LocalDateTime start, LocalDateTime end) throws SQLException {
+        return returning(connection, this::map, """
+                INSERT INTO availability (availability_id, barber_id, starttime, endtime)
+                VALUES (?, ?, ?, ?) RETURNING *
+                """, nextId(connection), barberId, start, end);
+    }
+
+    Availability update(Connection connection, int id, LocalDateTime start, LocalDateTime end) throws SQLException {
+        return returning(connection, this::map, """
+                UPDATE availability SET starttime = ?, endtime = ? WHERE availability_id = ? RETURNING *
+                """, start, end, id);
+    }
+
+    @Override
+    Availability map(ResultSet row) throws SQLException {
+        return new Availability(row.getInt("availability_id"), row.getInt("barber_id"),
+                row.getObject("starttime", LocalDateTime.class), row.getObject("endtime", LocalDateTime.class));
+    }
+}

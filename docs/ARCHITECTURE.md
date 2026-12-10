@@ -2,12 +2,20 @@
 
 ## Application shape
 
-The application is a single Maven module. `BarbershopApp` starts Swing on the event dispatch thread and renders the Phase 1 window. The source layout uses `src/main/java` for the application, `src/test/java` for smoke code, and `src/test/resources` for verification SQL. The foundation window displays shop defaults and starts independently of PostgreSQL.
+The application is a single Maven module. `BarbershopApp` starts Swing on the event dispatch thread and the foundation window starts independently of PostgreSQL. The database API lives in `com.kabarbershop.database`, with immutable records and enums in `com.kabarbershop.model`.
 
-As workflows are added, keep Swing views responsible for display and input, small service classes responsible for business rules and transaction boundaries, and plain JDBC repositories responsible for SQL and mapping. Introduce a class or package when a workflow needs it. Run JDBC work off the event dispatch thread. Use `PreparedStatement`, try-with-resources, and explicit transactions when a use case performs multiple dependent operations.
+`CatalogService` writes customers, barbers, services, and offerings. `SchedulingService` writes slots and appointments. `ReviewService` handles review eligibility and writes. The seven table DAOs expose reads and implement package-private writes used by those services. `ReportingDao` reads schedules, workload, customer history, status counts, completed financial totals, commissions, and ratings. Future Swing callers can use these APIs from a worker thread and update the UI on the event dispatch thread.
 
-## Database
+## Connections and transactions
 
-The Phase 1 database is a native PostgreSQL cluster created for each verification run. The original `creatingAndAlter.sql` defines the schema and `insertStatments.sql` seeds it. The verification script starts the database on loopback, runs the scripts with `psql`, checks PostgreSQL constraints, and connects through pgJDBC. The test cluster, transient credentials, and its data are removed afterward.
+`Database` opens and closes a JDBC connection for each operation. A default instance reads `KA_DB_URL`, `KA_DB_USER`, and `KA_DB_PASSWORD`. Call `connectForSession(DatabaseSettings)` to verify alternative settings and keep them in memory until `clearSessionSettings()` or application exit. `verify()` checks connectivity. After a disconnect, the next operation can connect once PostgreSQL is available. The API returns safe error messages and SQLSTATE categories. Interrupted writes require checking the stored result before retrying.
 
-Future application connections should use environment-supplied settings. Preserve `BigDecimal` for money. Use `LocalDateTime` for the original `TIMESTAMP` columns, interpreted using `Asia/Hebron` at the application boundary. Add approved schema changes in versioned migrations outside the academic files.
+Writes use one `READ COMMITTED` transaction. The transaction takes a PostgreSQL advisory lock before any validation reads, so concurrent application writers see the preceding commit before making their own decision. Inserts also lock the target table in `SHARE ROW EXCLUSIVE` mode before choosing the next integer ID. SQL parameters use `PreparedStatement`, resources are closed with try-with-resources, and write failures roll back. The original foreign keys still decide whether deletions are restricted or cascaded.
+
+## Scheduling and reporting
+
+An appointment occupies its full availability window. Slot start is inclusive and end is exclusive, so adjacent slots can be booked independently. `upcoming` and `completed` appointments reserve time. Upcoming appointments can become completed, canceled, or not attended. A reschedule moves an upcoming booking to a compatible slot and preserves its offering and financial snapshot. Availability linked to any appointment keeps its original times.
+
+Appointment price and commission are stored as `BigDecimal` snapshots. Commission uses the offering rate and rounds half up to two decimal places. Reporting uses stored charges and counts only completed appointments as realized revenue. Date ranges operate on the slot's `LocalDateTime` start in the shop's `Asia/Hebron` wall clock, with an exclusive end date. Reports group by the linked catalog records and display their current names.
+
+Run `scripts/verify-foundation.sh --database` for Maven `clean verify` and the Phase 2 integration suite. The runner creates a disposable PostgreSQL cluster, loads the original schema and seed with `psql`, exercises the JDBC APIs and server recovery, and removes the cluster at exit.
