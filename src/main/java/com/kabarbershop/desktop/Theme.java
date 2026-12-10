@@ -1,6 +1,7 @@
 package com.kabarbershop.desktop;
 
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
@@ -28,6 +29,7 @@ final class Theme {
     static final Color WHITE = Color.WHITE;
     static final Color BORDER = new Color(0xDBDED6);
     static final Color MUTED = new Color(0x535B52);
+    static final Color HOVER = new Color(0xF0F3ED);
     static final Color PALE = new Color(0xE7EDE3);
     static final Color STRIPE = new Color(0xFAFAF7);
     static final Color ON_DARK = new Color(0xDEE7DB);
@@ -116,6 +118,17 @@ final class Theme {
 
     static void combo(JComboBox<?> combo) {
         combo.setUI(new javax.swing.plaf.basic.BasicComboBoxUI() {
+            @Override
+            public void paintCurrentValue(java.awt.Graphics graphics, java.awt.Rectangle bounds, boolean focused) {
+                @SuppressWarnings("unchecked")
+                var renderer = (javax.swing.ListCellRenderer<Object>) comboBox.getRenderer();
+                Component value = renderer.getListCellRendererComponent(listBox, comboBox.getSelectedItem(), -1, false, false);
+                value.setFont(font(14, Font.PLAIN));
+                value.setForeground(comboBox.isEnabled() ? CHARCOAL : MUTED);
+                value.setBackground(!comboBox.isEnabled() ? IVORY : focused ? PALE : WHITE);
+                currentValuePane.paintComponent(graphics, value, comboBox, bounds.x, bounds.y, bounds.width, bounds.height);
+            }
+
             @Override protected JButton createArrowButton() {
                 JButton button = new FlatButton("", new GlyphIcon(Glyph.CHEVRON, OLIVE, 14), WHITE, OLIVE, null);
                 button.setBorder(inset(0, 4, 0, 4));
@@ -126,6 +139,7 @@ final class Theme {
         combo.setRenderer(new javax.swing.DefaultListCellRenderer() {
             @Override public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list,
                     Object value, int index, boolean selected, boolean focused) {
+                putClientProperty("html.disable", true);
                 var component = super.getListCellRendererComponent(list, value, index, selected, focused);
                 setFont(font(14, Font.PLAIN));
                 setForeground(CHARCOAL);

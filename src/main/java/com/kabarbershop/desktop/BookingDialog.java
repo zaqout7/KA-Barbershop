@@ -32,6 +32,7 @@ final class BookingDialog {
     private final JComboBox<EditDialog.Option<Offering>> services;
     private final JComboBox<EditDialog.Option<Availability>> slots;
     private final JComboBox<EditDialog.Option<BookingChannel>> channels;
+    private final javax.swing.JCheckBox historical = new javax.swing.JCheckBox("Include historical slots");
     private final JLabel charges = Theme.text("Choose a service to see charges.");
     private long serviceRequest;
     private long slotRequest;
@@ -50,6 +51,11 @@ final class BookingDialog {
         channels = form.choice("Booking channel", List.of(BookingChannel.values()), Format::channel, null);
         charges.setName("Booking charges");
         form.field("Booking charges", charges);
+        historical.setOpaque(false);
+        historical.setName("Include historical slots");
+        historical.setToolTipText("Include compatible slots that started before the current shop time");
+        historical.addActionListener(event -> loadSlots());
+        form.field("Slot options", historical);
         form.extra(Theme.button("Refresh choices", Glyph.REFRESH, false, this::refreshChoices));
         mode.addActionListener(event -> customerMode());
         customers.addActionListener(event -> loadSlots());
@@ -132,10 +138,11 @@ final class BookingDialog {
             return;
         }
         Integer customerId = existing ? customer.id() : null;
-        form.fetch(() -> window.data.scheduler.compatibleSlots(offering.pricing().id(), customerId, null), rows -> {
+        var notBefore = historical.isSelected() ? null : window.shopNow();
+        form.fetch(() -> window.data.scheduler.compatibleSlots(offering.pricing().id(), customerId, null, notBefore), rows -> {
             if (current == slotRequest) {
                 EditDialog.choices(slots, rows, BookingDialog::slot,
-                        rows.isEmpty() ? "No compatible slots" : "Choose a time slot");
+                        rows.isEmpty() ? (notBefore == null ? "No compatible slots" : "No current or future slots") : "Choose a time slot");
                 validate();
             }
         });
@@ -148,6 +155,9 @@ final class BookingDialog {
     private Runnable booking() {
         var offering = EditDialog.require(EditDialog.selected(services), "Choose a service.");
         var slot = EditDialog.require(EditDialog.selected(slots), "Choose a compatible time slot.");
+        if (!historical.isSelected() && slot.start().isBefore(window.shopNow())) {
+            throw new IllegalArgumentException("This slot has already started. Refresh the choices or include historical slots.");
+        }
         var channel = EditDialog.require(EditDialog.selected(channels), "Choose a booking channel.");
         var accepted = SchedulingService.quote(offering.pricing());
         int offeringId = offering.pricing().id();
@@ -155,10 +165,10 @@ final class BookingDialog {
             String given = FormActions.required(first.getText(), "First name");
             String family = FormActions.required(last.getText(), "Last name");
             String number = FormActions.required(phone.getText(), "Phone number");
-            return () -> window.data.scheduler.bookNewCustomer(given, family, number, offeringId, slot.id(), channel, accepted);
+            return () -> window.data.scheduler.bookNewCustomer(given, family, number, offeringId, slot, channel, accepted);
         }
         Customer customer = EditDialog.require(EditDialog.selected(customers), "Choose an existing customer.");
-        return () -> window.data.scheduler.book(customer.id(), offeringId, slot.id(), channel, accepted);
+        return () -> window.data.scheduler.book(customer.id(), offeringId, slot, channel, accepted);
     }
 
     static void reschedule(DesktopWindow window, ScheduleEntry entry) {
@@ -185,7 +195,7 @@ final class BookingDialog {
         refresh.run();
         dialog.open(() -> {
             var slot = EditDialog.require(EditDialog.selected(slots), "Choose a new time slot.");
-            return () -> window.data.scheduler.reschedule(appointment.id(), slot.id());
+            return () -> window.data.scheduler.reschedule(appointment, slot);
         });
     }
 

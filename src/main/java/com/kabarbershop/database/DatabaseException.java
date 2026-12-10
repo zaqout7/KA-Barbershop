@@ -4,7 +4,7 @@ import java.sql.SQLException;
 
 public final class DatabaseException extends RuntimeException {
     public enum Kind {
-        CONFIGURATION, CONNECTION, AUTHENTICATION, DUPLICATE, REFERENCE, INVALID_DATA, RETRY, DATABASE
+        CONFIGURATION, CONNECTION, AUTHENTICATION, PERMISSION, DUPLICATE, REFERENCE, INVALID_DATA, RETRY, DATABASE
     }
 
     private final Kind kind;
@@ -59,7 +59,7 @@ public final class DatabaseException extends RuntimeException {
                     "The PostgreSQL database named in the connection settings does not exist.", state);
             case "42P01", "42703" -> new DatabaseException(Kind.CONFIGURATION,
                     "The expected KA-Barbershop schema is missing. Check the database configuration.", state);
-            case "42501" -> new DatabaseException(Kind.AUTHENTICATION,
+            case "42501" -> new DatabaseException(Kind.PERMISSION,
                     "The database user lacks permission for this operation.", state);
             default -> new DatabaseException(Kind.DATABASE, "The database operation failed.", state);
         };

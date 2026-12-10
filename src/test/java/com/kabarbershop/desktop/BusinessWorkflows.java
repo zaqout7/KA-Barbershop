@@ -411,6 +411,6 @@ final class BusinessWorkflows {
     }
 
     private void capture(String title, String file) throws Exception {
-        ui.capture(edt(() -> dialog(title)), file, -1, -1);
+        ui.captureDialog(edt(() -> dialog(title)), file);
     }
 }

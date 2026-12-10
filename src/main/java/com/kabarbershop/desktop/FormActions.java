@@ -2,15 +2,15 @@ package com.kabarbershop.desktop;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import javax.swing.JButton;
 
 final class FormActions {
-    static final DateTimeFormatter TIME_INPUT = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm")
-            .withResolverStyle(java.time.format.ResolverStyle.STRICT);
+    static String timeText(LocalDateTime value) {
+        return value.toString().replace('T', ' ');
+    }
 
     record Contact(String firstName, String lastName, String phone) {}
 
@@ -71,9 +71,9 @@ final class FormActions {
 
     static LocalDateTime time(String value, String label) {
         try {
-            return LocalDateTime.parse(value.strip().replace('T', ' '), TIME_INPUT);
+            return LocalDateTime.parse(value.strip().replace(' ', 'T'));
         } catch (DateTimeParseException error) {
-            throw new IllegalArgumentException(label + " must use YYYY-MM-DD HH:mm in shop time.");
+            throw new IllegalArgumentException(label + " must use YYYY-MM-DD HH:mm in shop time. Seconds are optional.");
         }
     }
 }

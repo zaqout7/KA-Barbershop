@@ -35,6 +35,26 @@ public final class AvailabilityDao extends JdbcDao<Availability> {
                 """, barberId, range.startTime(), range.endTime(), openOnly);
     }
 
+    List<Availability> compatible(Connection connection, int barberId, int minutes, Integer customerId,
+                                  Integer excludedAppointmentId, LocalDateTime notBefore) throws SQLException {
+        return query(connection, this::map, """
+                SELECT candidate.* FROM availability candidate
+                WHERE candidate.barber_id = ?
+                  AND candidate.starttime >= COALESCE(?, '-infinity'::timestamp)
+                  AND candidate.endtime - candidate.starttime >= make_interval(mins => ?)
+                  AND NOT EXISTS (
+                      SELECT 1 FROM appointment a
+                      JOIN availability booked ON booked.availability_id = a.availability_id
+                      JOIN barber_service bs ON bs.barber_service_id = a.barber_service_id
+                      WHERE a.status IN ('upcoming', 'completed')
+                        AND a.appointment_id IS DISTINCT FROM ?
+                        AND booked.starttime < candidate.endtime AND booked.endtime > candidate.starttime
+                        AND (a.customer_id = ? OR booked.barber_id = candidate.barber_id
+                             OR bs.barber_id = candidate.barber_id))
+                ORDER BY candidate.starttime, candidate.availability_id
+                """, barberId, notBefore, minutes, excludedAppointmentId, customerId);
+    }
+
     boolean overlaps(Connection connection, int barberId, LocalDateTime start, LocalDateTime end, Integer excludedId)
             throws SQLException {
         return exists(connection, """

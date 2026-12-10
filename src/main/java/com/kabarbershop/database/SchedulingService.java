@@ -5,14 +5,12 @@ import com.kabarbershop.model.AppointmentStatus;
 import com.kabarbershop.model.Availability;
 import com.kabarbershop.model.BarberService;
 import com.kabarbershop.model.BookingChannel;
-import com.kabarbershop.model.DateRange;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 public final class SchedulingService {
@@ -80,25 +78,43 @@ public final class SchedulingService {
     public Appointment book(int customerId, int offeringId, int availabilityId, BookingChannel channel, Quote accepted) {
         return database.write(connection -> {
             customers.require(connection, customerId);
-            return book(connection, customerId, offeringId, availabilityId, channel, accepted);
+            return book(connection, customerId, offeringId, availabilityId, null, channel, accepted);
+        });
+    }
+
+    public Appointment book(int customerId, int offeringId, Availability selected, BookingChannel channel, Quote accepted) {
+        return database.write(connection -> {
+            customers.require(connection, customerId);
+            return book(connection, customerId, offeringId, selected.id(), selected, channel, accepted);
         });
     }
 
     public Appointment bookNewCustomer(String firstName, String lastName, String phone, int offeringId,
                                        int availabilityId, BookingChannel channel, Quote accepted) {
+        return bookNewCustomer(firstName, lastName, phone, offeringId, availabilityId, null, channel, accepted);
+    }
+
+    public Appointment bookNewCustomer(String firstName, String lastName, String phone, int offeringId,
+                                       Availability selected, BookingChannel channel, Quote accepted) {
+        return bookNewCustomer(firstName, lastName, phone, offeringId, selected.id(), selected, channel, accepted);
+    }
+
+    private Appointment bookNewCustomer(String firstName, String lastName, String phone, int offeringId,
+                                        int availabilityId, Availability selected, BookingChannel channel, Quote accepted) {
         return database.write(connection -> {
             var customer = CatalogService.insertCustomer(connection, customers, firstName, lastName, phone);
-            return book(connection, customer.id(), offeringId, availabilityId, channel, accepted);
+            return book(connection, customer.id(), offeringId, availabilityId, selected, channel, accepted);
         });
     }
 
     private Appointment book(Connection connection, int customerId, int offeringId, int availabilityId,
-                             BookingChannel channel, Quote accepted) throws SQLException {
+                             Availability selected, BookingChannel channel, Quote accepted) throws SQLException {
         if (channel == null) {
             throw new BusinessException("Choose a booking channel.");
         }
         BarberService offering = offerings.require(connection, offeringId);
         Availability slot = availability.require(connection, availabilityId);
+        requireUnchangedSlot(selected, slot);
         validateBooking(connection, customerId, offering, slot, null);
         Quote current = quote(offering);
         if (accepted != null && (current.price().compareTo(accepted.price()) != 0
@@ -109,24 +125,32 @@ public final class SchedulingService {
                 current.price(), current.commission());
     }
 
-    public List<Availability> compatibleSlots(int offeringId, Integer customerId, Integer appointmentId) {
+    public List<Availability> compatibleSlots(int offeringId, Integer customerId, Integer excludedAppointmentId) {
+        return compatibleSlots(offeringId, customerId, excludedAppointmentId, null);
+    }
+
+    public List<Availability> compatibleSlots(int offeringId, Integer customerId, Integer excludedAppointmentId,
+                                             LocalDateTime notBefore) {
         return database.read(connection -> {
             BarberService offering = offerings.require(connection, offeringId);
             int minutes = services.require(connection, offering.serviceId()).durationMinutes();
-            List<Availability> result = new ArrayList<>();
-            for (Availability slot : availability.byBarber(connection, offering.barberId(), DateRange.allTime(), false)) {
-                if (Duration.between(slot.start(), slot.end()).compareTo(Duration.ofMinutes(minutes)) >= 0
-                        && !appointments.conflicts(connection, customerId, slot, appointmentId)) {
-                    result.add(slot);
-                }
-            }
-            return List.copyOf(result);
+            return availability.compatible(connection, offering.barberId(), minutes, customerId,
+                    excludedAppointmentId, notBefore);
         });
     }
 
     public Appointment reschedule(int appointmentId, int newAvailabilityId) {
+        return reschedule(appointmentId, null, newAvailabilityId, null);
+    }
+
+    public Appointment reschedule(Appointment shown, Availability selected) {
+        return reschedule(shown.id(), shown, selected.id(), selected);
+    }
+
+    private Appointment reschedule(int appointmentId, Appointment shown, int newAvailabilityId, Availability selected) {
         return database.write(connection -> {
             Appointment existing = appointments.require(connection, appointmentId);
+            requireUnchangedAppointment(shown, existing);
             requireUpcoming(existing);
             BarberService offering = offerings.require(connection, existing.barberServiceId());
             Availability original = availability.require(connection, existing.availabilityId());
@@ -134,6 +158,7 @@ public final class SchedulingService {
                 throw new BusinessException("The original appointment has conflicting barber records. Resolve them first.");
             }
             Availability target = availability.require(connection, newAvailabilityId);
+            requireUnchangedSlot(selected, target);
             validateBooking(connection, existing.customerId(), offering, target, appointmentId);
             return appointments.reschedule(connection, appointmentId, newAvailabilityId);
         });
@@ -141,11 +166,20 @@ public final class SchedulingService {
 
     /** Upcoming can become completed, canceled, or not attended. Terminal states are immutable. */
     public Appointment changeStatus(int appointmentId, AppointmentStatus status) {
+        return changeStatus(appointmentId, null, status);
+    }
+
+    public Appointment changeStatus(Appointment shown, AppointmentStatus status) {
+        return changeStatus(shown.id(), shown, status);
+    }
+
+    private Appointment changeStatus(int appointmentId, Appointment shown, AppointmentStatus status) {
         if (status == null) {
             throw new BusinessException("Choose an appointment status.");
         }
         return database.write(connection -> {
             Appointment existing = appointments.require(connection, appointmentId);
+            requireUnchangedAppointment(shown, existing);
             if (existing.status() == status) {
                 return existing;
             }
@@ -164,6 +198,18 @@ public final class SchedulingService {
             appointments.delete(connection, id);
             return null;
         });
+    }
+
+    private static void requireUnchangedSlot(Availability selected, Availability current) {
+        if (selected != null && !selected.equals(current)) {
+            throw new BusinessException("This time slot changed. Refresh the choices and review the new time.");
+        }
+    }
+
+    private static void requireUnchangedAppointment(Appointment shown, Appointment current) {
+        if (shown != null && !shown.equals(current)) {
+            throw new BusinessException("This appointment changed. Close this dialog and refresh the appointment list.");
+        }
     }
 
     private static void requireUpcoming(Appointment appointment) {

@@ -49,6 +49,7 @@ final class DataTable<T> extends JPanel {
     private List<T> rows = List.of();
     private String emptyMessage = "No records to display.";
     private boolean replacing;
+    private int hoverRow = -1;
 
     @SafeVarargs
     DataTable(String name, Column<T>... columns) {
@@ -116,9 +117,23 @@ final class DataTable<T> extends JPanel {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         table.setToolTipText("");
+        MouseAdapter hover = new MouseAdapter() {
+            @Override public void mouseMoved(MouseEvent event) {
+                hover(table.rowAtPoint(event.getPoint()));
+            }
+
+            @Override public void mouseExited(MouseEvent event) {
+                hover(-1);
+            }
+        };
+        table.addMouseMotionListener(hover);
+        table.addMouseListener(hover);
         sorter = new TableRowSorter<>(model);
         table.setRowSorter(sorter);
-        sorter.addRowSorterListener(event -> updateCount());
+        sorter.addRowSorterListener(event -> {
+            hover(-1);
+            updateCount();
+        });
 
         var header = table.getTableHeader();
         header.setReorderingAllowed(false);
@@ -256,6 +271,21 @@ final class DataTable<T> extends JPanel {
         });
     }
 
+    private void hover(int row) {
+        if (row != hoverRow) {
+            int previous = hoverRow;
+            hoverRow = row;
+            repaintRow(previous);
+            repaintRow(row);
+        }
+    }
+
+    private void repaintRow(int row) {
+        if (row >= 0 && row < table.getRowCount()) {
+            table.repaint(0, row * table.getRowHeight(), table.getWidth(), table.getRowHeight());
+        }
+    }
+
     private void updateCount() {
         int visible = table.getRowCount();
         String text = visible == 0 ? emptyMessage
@@ -292,7 +322,7 @@ final class DataTable<T> extends JPanel {
         }
     }
 
-    private static final class Cell extends DefaultTableCellRenderer {
+    private final class Cell extends DefaultTableCellRenderer {
         Cell() {
             putClientProperty("html.disable", true);
         }
@@ -308,10 +338,10 @@ final class DataTable<T> extends JPanel {
                 setText(Format.COMPACT_DATE_TIME.format(time));
             }
             setHorizontalAlignment(value instanceof Number ? SwingConstants.TRAILING : SwingConstants.LEADING);
-            setBackground(selected ? Theme.PALE : row % 2 == 0 ? Theme.WHITE : Theme.STRIPE);
+            setBackground(selected ? Theme.PALE : row == hoverRow ? Theme.HOVER : row % 2 == 0 ? Theme.WHITE : Theme.STRIPE);
             setForeground(ink(value));
             setBorder(focused ? BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.OLIVE),
-                    Theme.inset(0, 9, 0, 9)) : Theme.inset(0, 10, 0, 10));
+                    Theme.inset(0, 7, 0, 7)) : Theme.inset(0, 8, 0, 8));
             return this;
         }
 

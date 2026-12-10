@@ -25,9 +25,9 @@ final class AvailabilityDialog {
                 }
             });
         }
-        var start = dialog.text("Starts", current == null ? "" : FormActions.TIME_INPUT.format(current.start()));
-        var end = dialog.text("Ends", current == null ? "" : FormActions.TIME_INPUT.format(current.end()));
-        dialog.hint("Use YYYY-MM-DD HH:mm in Asia/Hebron shop time.");
+        var start = dialog.text("Starts", current == null ? "" : FormActions.timeText(current.start()));
+        var end = dialog.text("Ends", current == null ? "" : FormActions.timeText(current.end()));
+        dialog.hint("Use YYYY-MM-DD HH:mm in Asia/Hebron shop time. Seconds are optional.");
         dialog.open(() -> {
             var from = FormActions.time(start.getText(), "Start time");
             var to = FormActions.time(end.getText(), "End time");

@@ -84,19 +84,30 @@ public final class ReportingDao {
         return schedule(customerId, range);
     }
 
+    private static final String SCHEDULE_COLUMNS = """
+            SELECT a.*, b.barber_id, c.fname || ' ' || c.lname AS customer_name,
+                   b.fname || ' ' || b.lname AS barber_name, s.servicename, av.starttime, av.endtime
+            """ + APPOINTMENT_JOINS + " JOIN customer c ON c.customer_id = a.customer_id ";
+
+    public List<ScheduleEntry> recentSchedule(int limit) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("Request at least one appointment.");
+        }
+        return database.read(connection -> JdbcDao.query(connection, this::mapSchedule,
+                SCHEDULE_COLUMNS + " ORDER BY av.starttime DESC, a.appointment_id DESC LIMIT ?", limit));
+    }
+
     private List<ScheduleEntry> schedule(Integer customerId, DateRange range) {
-        return database.read(connection -> JdbcDao.query(connection,
-                row -> new ScheduleEntry(appointments.map(row), row.getInt("barber_id"),
-                        row.getString("customer_name"), row.getString("barber_name"), row.getString("servicename"),
-                        row.getObject("starttime", LocalDateTime.class), row.getObject("endtime", LocalDateTime.class)),
-                """
-                SELECT a.*, b.barber_id, c.fname || ' ' || c.lname AS customer_name,
-                       b.fname || ' ' || b.lname AS barber_name, s.servicename, av.starttime, av.endtime
-                """ + APPOINTMENT_JOINS + """
-                JOIN customer c ON c.customer_id = a.customer_id
-                WHERE a.customer_id = COALESCE(?, a.customer_id) AND
-                """ + DATE_FILTER + " ORDER BY av.starttime, a.appointment_id",
+        return database.read(connection -> JdbcDao.query(connection, this::mapSchedule,
+                SCHEDULE_COLUMNS + " WHERE a.customer_id = COALESCE(?, a.customer_id) AND "
+                        + DATE_FILTER + " ORDER BY av.starttime, a.appointment_id",
                 customerId, range.startTime(), range.endTime()));
+    }
+
+    private ScheduleEntry mapSchedule(ResultSet row) throws SQLException {
+        return new ScheduleEntry(appointments.map(row), row.getInt("barber_id"),
+                row.getString("customer_name"), row.getString("barber_name"), row.getString("servicename"),
+                row.getObject("starttime", LocalDateTime.class), row.getObject("endtime", LocalDateTime.class));
     }
 
     public List<BarberWorkload> barberWorkload(DateRange range) {

@@ -35,3 +35,9 @@ Phase 3 was merged into `main` in [pull request #4](https://github.com/zaqout7/K
 ## Phase 4 — Functional desktop management
 
 The workspace provides customer, barber, service, assignment, availability, and review management, plus booking, rescheduling, and appointment status workflows. Reports use the saved PostgreSQL data and the Overview provides shortcuts to common actions. See the [verification record](PROGRESS.md#phase-4-progress) and [screenshot index](screenshots/phase-4/README.md).
+
+Phase 4 was merged into `main` in [pull request #5](https://github.com/zaqout7/KA-Barbershop/pull/5).
+
+## Phase 5 — Quality assurance and desktop polish
+
+The QA branch adds targeted scheduling, connection, date, and desktop fixes. The [QA report](QA_REPORT.md) records the verification and remaining limitations. The [screenshot index](screenshots/phase-5/README.md) records the rendered desktop captures.

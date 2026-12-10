@@ -71,3 +71,11 @@ Visual verification used Linux/Xvfb with Carlito. Segoe UI is selected when avai
 - Compared all seven original academic files and all 52 installed skill files byte-for-byte with their Git baselines. The UI/UX Pro Max data validator passed. The PostgreSQL server was 17.12, pgJDBC was 42.7.15, and the reused toolchain was Java 21 and Maven 3.9.12.
 
 Visual checks used Linux/Xvfb. All-time views remain unpaginated, and slot selection includes historical availability under the existing shop-time policy. The service revalidates a slot at commit because choices can change after the form loads.
+
+# Phase 5 progress
+
+- Confirmed PR #5 was merged and created `rebuild/05-quality-assurance` from remote `main` at `0ba5dad4dcaaf6c181b9433ffd93a36786cec2f5`. Applied all five installed skills and reused the existing toolchain.
+- Audited JDBC queries and transactions, connection settings, the eight Swing screens, and workflow dialogs. Added regressions for stale scheduling confirmations, delayed connection failure, date validation, and current/future slot selection with explicit historical opt-in. The original scheduling checks still run inside the booking transaction.
+- Maven `clean verify`, native PostgreSQL integration, the independent SQL and performance checks, the desktop and business workflows, and the packaged smoke test passed. On the larger fixture, compatible slot lookup went from a 3,414 ms median to 181 ms. The original seed still returns ILS 113.00 in completed sales, ILS 49.20 in commissions, and ILS 63.80 net.
+- Captured and inspected all eight screens and 11 representative dialogs at four window sizes under Linux/Xvfb. The [QA report](QA_REPORT.md) records the tests, fixes, and limits. The [screenshot index](screenshots/phase-5/README.md) contains representative evidence.
+- Compared the seven academic files and all 52 installed skill files to the baseline byte-for-byte. The publishing checkpoint is a verified remote branch commit and a non-draft pull request against `main`.

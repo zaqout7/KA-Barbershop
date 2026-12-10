@@ -77,7 +77,7 @@ final class AppointmentsScreen extends Screen {
     private void status(ScheduleEntry row, AppointmentStatus newStatus, String action) {
         EditDialog.confirm(window, action, action + " for " + row.customer() + " on "
                 + Format.DATE_TIME.format(row.start()) + "? This finalizes the appointment status.", action,
-                () -> data.scheduler.changeStatus(row.appointment().id(), newStatus));
+                () -> data.scheduler.changeStatus(row.appointment(), newStatus));
     }
 
     private void filter() {

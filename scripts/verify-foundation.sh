@@ -2,8 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-if (($# > 1)) || [[ ${1:-} != '' && $1 != --database && $1 != --desktop && $1 != --business ]]; then
-    printf 'Usage: %s [--database|--desktop|--business]\n' "$0" >&2
+if (($# > 1)) || [[ ${1:-} != '' && $1 != --database && $1 != --desktop && $1 != --business && $1 != --quality-data && $1 != --qa ]]; then
+    printf 'Usage: %s [--database|--desktop|--business|--quality-data|--qa]\n' "$0" >&2
     exit 2
 fi
 if [[ -z ${KA_RUNTIME_CLASSPATH:-} ]]; then
@@ -62,9 +62,17 @@ if [[ ${1:-} == --database ]]; then
 fi
 
 export KA_DB_URL="$jdbc_url" KA_DB_USER=postgres KA_DB_PASSWORD="$db_password"
-if [[ ${1:-} == --desktop || ${1:-} == --business ]]; then
+if [[ ${1:-} == --quality-data ]]; then
+    exec_status=0
+    java -cp "target/test-classes:target/classes:$KA_RUNTIME_CLASSPATH" \
+        com.kabarbershop.database.QualityDatabase || exec_status=$?
+    exit "$exec_status"
+fi
+if [[ ${1:-} == --desktop || ${1:-} == --business || ${1:-} == --qa ]]; then
     application_jar=(target/ka-barbershop-*.jar)
-    xvfb-run --auto-servernum --server-args='-screen 0 1600x900x24' \
+    display_size=1600x900
+    if [[ ${1:-} == --qa ]]; then display_size=1920x1080; fi
+    xvfb-run --auto-servernum --server-args="-screen 0 ${display_size}x24" \
         java -Dawt.useSystemAAFontSettings=on -cp "target/test-classes:${application_jar[0]}" \
         com.kabarbershop.desktop.DesktopIntegration target/desktop-screenshots \
         "$scratch/data" "$scratch/server.log" "$server_options" "${1:-}"

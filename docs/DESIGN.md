@@ -30,3 +30,7 @@ The Overview defaults to today's date in `Asia/Hebron`. Its daily schedule, coun
 ## Phase 4 management controls
 
 Use olive for the entry action on each screen and white buttons for actions that require a selected row. A confirmation dialog identifies the record before deletion or a terminal appointment action. Forms keep entered values on validation or database errors and disable repeat submission until the write returns. Booking shows the price and commission alongside the selected customer, barber, service, slot, and channel before the operator confirms. If the slot or price changed, the operator can refresh the choices and review the current values. [Management screenshots](screenshots/phase-4/README.md)
+
+## Phase 5 desktop refinements
+
+The new booking dialog starts with current and future compatible slots in Asia/Hebron. Turn on **Include historical slots** to choose a past window for academic demonstrations. The Overview labels the date used by its daily figures. Date filters accept an inclusive Through date and return to all time when both fields are blank. Tables keep visible keyboard selection and add a subtle mouse hover. The footer confirms a save after the PostgreSQL transaction completes.

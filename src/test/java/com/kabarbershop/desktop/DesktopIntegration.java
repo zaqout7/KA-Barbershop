@@ -1,6 +1,5 @@
 package com.kabarbershop.desktop;
 
-import com.kabarbershop.BarbershopApp;
 import com.kabarbershop.model.AppointmentStatus;
 import java.awt.Component;
 import java.awt.Container;
@@ -48,6 +47,7 @@ public final class DesktopIntegration {
     final DesktopWindow frame;
     final Path screenshots;
     private final Robot robot;
+    private boolean qa;
 
     DesktopIntegration(DesktopWindow frame, Path screenshots) throws Exception {
         this.frame = frame;
@@ -58,20 +58,30 @@ public final class DesktopIntegration {
 
     public static void main(String[] args) throws Exception {
         Path output = Files.createDirectories(Path.of(args[0]));
-        BarbershopApp.main(new String[0]);
+        SwingUtilities.invokeLater(() -> DesktopWindow.open(java.time.Clock.fixed(
+                java.time.Instant.parse("2026-12-10T10:00:00Z"), Format.SHOP_ZONE)));
         await("Main desktop window", () -> frame() != null);
         DesktopWindow frame = edt(DesktopIntegration::frame);
         try {
             DesktopIntegration test = new DesktopIntegration(frame, output);
+            test.qa = args.length > 4 && args[4].equals("--qa");
             test.readWorkflows();
+            if (test.qa) {
+                new QualityDesktop(test).regressions();
+            }
             test.captureScreens();
             test.settings();
             test.responsiveness();
             test.reconnect(args[1], args[2], args[3]);
-            if (args.length > 4 && args[4].equals("--business")) {
+            if (args.length > 4 && (args[4].equals("--business") || test.qa)) {
                 new BusinessWorkflows(test).run();
+                if (test.qa) {
+                    QualityDesktop.emptyDatabase(output);
+                    QualityDesktop.connectionRace(output);
+                }
             }
-            System.out.println("PASS eight live Swing views, 16 requested window captures, compact window, settings, and recovery.");
+            System.out.println("PASS eight live Swing views, " + (test.qa ? 32 : 16)
+                    + " screen captures, compact window, settings, and recovery.");
         } finally {
             edt(() -> {
                 for (Window window : Window.getWindows()) {
@@ -88,7 +98,7 @@ public final class DesktopIntegration {
     }
 
     private void readWorkflows() throws Exception {
-        LocalDate today = LocalDate.now(Format.SHOP_ZONE);
+        LocalDate today = edt(() -> frame.shopNow().toLocalDate());
         int expectedToday = today.equals(LocalDate.of(2026, 12, 1)) ? 7
                 : today.equals(LocalDate.of(2026, 12, 2)) ? 1 : 0;
         rows("Daily schedule", expectedToday);
@@ -191,13 +201,21 @@ public final class DesktopIntegration {
     }
 
     private void captureScreens() throws Exception {
-        for (int[] size : new int[][]{{1280, 720}, {1600, 900}}) {
+        int[][] sizes = qa ? new int[][]{{980, 620}, {1280, 720}, {1600, 900}, {1920, 1080}}
+                : new int[][]{{1280, 720}, {1600, 900}};
+        for (int[] size : sizes) {
             setWindowSize(size[0], size[1]);
             for (View view : VIEWS) {
                 navigate(view.route);
                 rows(view.table, view.rows);
                 if (view.details != null) {
                     rows(view.details, view.detailRows);
+                }
+                if (size[0] == 980 && view.route == DesktopWindow.Route.OVERVIEW) {
+                    check(edt(() -> visible(frame, JLabel.class)
+                            .filter(label -> label.getLabelFor() instanceof JLabel)
+                            .allMatch(label -> label.getFontMetrics(label.getFont()).stringWidth(label.getText())
+                                    <= label.getWidth())), "Daily Overview labels fit at 980 pixels");
                 }
                 String name = String.format(Locale.ENGLISH, "%02d-%s-%dx%d.png", view.route.ordinal() + 1,
                         view.route.name().toLowerCase(Locale.ENGLISH), size[0], size[1]);
@@ -231,7 +249,7 @@ public final class DesktopIntegration {
     private void settings() throws Exception {
         showDialog("Database settings", "Database settings");
         JDialog dialog = edt(() -> dialog("Database settings"));
-        capture(dialog, "connection-settings.png", -1, -1);
+        captureDialog(dialog, "connection-settings.png");
         dialogButton("Database settings", "Connect");
         await("Missing URL validation", () -> ((JTextArea) named(dialog, "Connection feedback")).getText()
                 .contains("Enter a PostgreSQL JDBC URL"));
@@ -378,6 +396,20 @@ public final class DesktopIntegration {
             frame.validate();
             return null;
         });
+    }
+
+    void captureDialog(JDialog dialog, String name) throws Exception {
+        capture(dialog, name, -1, -1);
+        if (!qa) {
+            return;
+        }
+        for (int[] size : new int[][]{{980, 620}, {1280, 720}, {1600, 900}, {1920, 1080}}) {
+            setWindowSize(size[0], size[1]);
+            edt(() -> { dialog.setLocationRelativeTo(frame); return null; });
+            capture(frame, name.replace(".png", "-" + size[0] + "x" + size[1] + ".png"), size[0], size[1]);
+        }
+        setWindowSize(1280, 720);
+        edt(() -> { dialog.setLocationRelativeTo(frame); return null; });
     }
 
     void capture(Window window, String file, int width, int height) throws Exception {

@@ -29,3 +29,5 @@ Run `mvn clean verify`, then `java -jar target/ka-barbershop-0.1.0-SNAPSHOT.jar`
 Run `scripts/verify-foundation.sh --desktop` to build, start native PostgreSQL with the original seed, launch the desktop under Xvfb, and exercise the read workflows. The runner writes real window captures under `target/desktop-screenshots/`.
 
 Run `scripts/verify-foundation.sh --business` to extend that run with management workflows, actual committed writes, and a separate application process that reads the same database. Both modes use a disposable cluster.
+
+The Phase 5 booking preview queries compatible slots as a set, with an optional lower bound supplied by the desktop. The existing writer lock still protects the final validation. Booking and appointment dialogs submit the displayed slot or appointment snapshot for comparison inside that transaction. The recent schedule uses a database-side row limit. Connection verification checks the seven expected table names, and a request sequence protects the session state from delayed verification responses.
