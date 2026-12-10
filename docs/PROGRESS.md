@@ -1,0 +1,43 @@
+# Phase 1 progress
+
+## Base and toolchain
+
+- Confirmed Phase 0 pull request #1 was merged. Created `rebuild/01-foundation` from remote `main` at `05de0c7a378c26f1495ab66e61890cf6b3c0a9ff`.
+- Inspected both SQL scripts, the draw.io model, the ERD PDF, and repository metadata. Recorded findings in [FINDINGS.md](FINDINGS.md).
+- Added the Maven and Swing foundation plus workspace-local tooling under `work/cloud-tools/`. The toolchain setup reuses installed tools and installs missing components. It pins the archive versions and hashes for Temurin and Maven, resolves the pinned JDBC driver from Maven Central, and uses Debian 13's signed indexes for native package updates.
+
+## Repository skills
+
+Installed UI/UX Pro Max `v2.15.0` at upstream commit `a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5`. `SKILL.md` uses the upstream Codex template and project-local script path. Its runtime scripts and data come from the upstream CLI assets. The upstream references and MIT license accompany the install. Upstream auxiliary skills and development tests are outside this project's skill installation. Verified local design-system and focused accessibility queries. [Upstream release](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5)
+
+Added `swing-ui-design`, `jdbc-integrity`, `persistent-planning`, and `token-efficiency` under `.agents/skills/`.
+
+## Verified on Codex Cloud
+
+| Tool | Version used |
+| --- | --- |
+| Temurin JDK and `javac` | `21.0.13.1+2` |
+| Apache Maven | `3.9.12` |
+| PostgreSQL server and `psql` | `17.12` (`17.12-0+deb13u1`) |
+| PostgreSQL JDBC driver | `42.7.15` |
+| Python | `3.12.14` |
+| Xvfb | `2:21.1.16-1.3+deb13u4` (Debian package) |
+| Carlito | `20230309-2` (Debian package) |
+
+- Maven compiled the main and smoke sources for Java 21 and packaged an executable JAR. The Swing smoke check launched the app under Xvfb, captured the prescribed palette, and produced a screenshot for visual inspection.
+- PostgreSQL loaded seven tables and 41 seeded rows from the original SQL. Checks verified 29 validated table constraints, 13 expected write rejections, the review delete cascade, and the original schema's cross-table gaps. All probe writes were rolled back.
+- pgJDBC authenticated over loopback with SCRAM and read five completed appointments with ILS 113.00 in sales, ILS 49.20 in commission, and the `Asia/Hebron` session time zone.
+- All five skill frontmatter blocks parsed successfully. The upstream UI/UX Pro Max data validator passed. The original files were compared byte-for-byte against the academic baseline.
+- Project files passed the staged whitespace check. The pinned upstream `design_system.py` contains whitespace on blank lines and was verified byte-for-byte against its upstream copy.
+
+## Reproduce
+
+```sh
+scripts/setup-cloud.sh
+scripts/verify-foundation.sh
+scripts/setup-cloud.sh java -jar target/ka-barbershop-0.1.0-SNAPSHOT.jar
+```
+
+The verification command configures the toolchain if needed, builds the JAR, loads and checks the academic SQL, reads seeded data through JDBC, and launches Swing under Xvfb. It writes a local screenshot to `target/foundation-swing.png`. Launching the JAR directly requires an active desktop display.
+
+Treat `work/` and `target/` as local build output. They can be added to the checkout's `.git/info/exclude` without editing the original `.gitignore`.

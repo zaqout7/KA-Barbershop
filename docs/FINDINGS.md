@@ -1,0 +1,28 @@
+# Phase 1 findings
+
+## Original files
+
+Baseline `main` was `05de0c7a378c26f1495ab66e61890cf6b3c0a9ff`, the Phase 0 merge. The original seven paths are `.gitattributes`, `.gitignore`, `README.md`, `creatingAndAlter.sql`, `insertStatments.sql`, `KandA.drawio`, and `TWO IMAGES.pdf`. The draw.io file shows the seven entities and their relationships. The PDF contains pgAdmin screenshots of the constraints and ERD. The original DDL defines the executable schema.
+
+## Schema and seed
+
+| Table | Role and key rules | Seed rows |
+| --- | --- | ---: |
+| `customer` | Customer identity and unique phone | 5 |
+| `barber` | Barber identity and unique phone | 5 |
+| `service` | Unique service name and positive duration | 5 |
+| `barber_service` | Unique barber/service pair, positive price, commission rate in 0–100 | 6 |
+| `availability` | Barber's time window, ordered endpoints, unique exact window per barber | 7 |
+| `appointment` | Customer, offering, slot, status, channel, price, and commission snapshot | 8 |
+| `review` | At most one review per appointment, rating in 0–10 | 5 |
+
+The partial unique index on `appointment(availability_id)` applies to `upcoming` and `completed` rows. The seeds exercise slot reuse with a canceled booking and an upcoming booking on the same slot. Appointment links restrict deletion of referenced customers, offerings, and slots. Deleting an appointment cascades to its review. Barber and service deletion can cascade to dependent rows, subject to the appointment restrictions.
+
+## Integrity gaps to carry forward
+
+- Offerings and availability independently reference a barber. The schema accepts an appointment whose offering and slot belong to different barbers. It also accepts bookings whose available window is shorter than the service duration.
+- Exact-slot uniqueness permits partially overlapping windows for a barber. The active-booking index prevents reuse by slot ID and leaves overlapping slots and customer bookings outside its scope. A future booking transaction needs concurrency-safe enforcement for the agreed scheduling rules.
+- Appointment commission must be nonnegative and can exceed the appointment price. The schema does not enforce the relationship to the offering rate, and PostgreSQL `numeric` can represent `NaN`. Keep monetary validation and snapshot rounding explicit.
+- Reviews can be added to appointments in any status. The DDL constrains valid status values and leaves transitions and review eligibility to future business rules.
+- `INT` keys have no generated defaults. Future writers need an explicit ID allocation strategy that works concurrently. Phone and service-name uniqueness uses stored values, so normalization policy also needs a decision.
+- `TIMESTAMP` stores wall-clock values without a time zone. The application should attach `Asia/Hebron` explicitly when converting to instants and decide how to handle ambiguous or missing local times around offset transitions.
