@@ -49,3 +49,14 @@ Treat `work/` and `target/` as local build output. They can be added to the chec
 - `scripts/verify-foundation.sh --database` passed Maven `clean verify`, the original schema checks, and six integration groups on a disposable native PostgreSQL server. The checks covered all seven tables, 41 seed rows, eight appointments, CRUD and constraints, business rules, transaction rollback, concurrent writes, and recovery after stopping and restarting PostgreSQL.
 - Seed status counts were five completed, one upcoming, one canceled, and one not attended. Completed revenue was ILS 113.00, commissions were ILS 49.20, and net shop revenue was ILS 63.80. Both bounded and all-time reports matched the seed expectations.
 - The default `scripts/verify-foundation.sh` smoke run also passed, including JDBC connectivity and Swing rendering under Xvfb.
+
+# Phase 3 progress
+
+- Confirmed pull request #3 was merged and created `rebuild/03-desktop-ui` from remote `main` at `d4de028eab1eb3bdb2b8faf6f7bf090d2c136386`.
+- Applied UI/UX Pro Max research for dense tables, visible keyboard focus, and readable selection. Applied Swing UI Design to native layouts and controls, JDBC Integrity to the read paths and connection handling, Persistent Planning to this checkpoint, and Token Efficiency to scoped source and skill review.
+- Built all eight Swing screens and packaged the existing JDBC dependencies beside the application JAR. `scripts/verify-foundation.sh --desktop` passed for the packaged application, compiled with Java 21 using Maven 3.9.12 and tested with native PostgreSQL 17.12, pgJDBC 42.7.15, and Xvfb.
+- Verified navigation, live directory details, numeric sorting, search, status and date filters, all-time reports, and appointment and review dialogs. Verified invalid connection feedback, session settings, navigation while a database query waited on a lock, and recovery after stopping and restarting PostgreSQL. Realized seed results were ILS 113.00 in revenue, ILS 49.20 in commissions, and ILS 63.80 net.
+- Captured and visually inspected all eight screens at 1280×720 and 1600×900. Checked all eight at 980×620. Adjusted split-pane proportions, table timestamps, scrollbar styling, and compact horizontal scrolling. Saved the [real screenshots](screenshots/phase-3/README.md) with a compact example and a blank connection form.
+- The Phase 2 PostgreSQL regression suite and the default Swing smoke check passed. Compared all seven academic files and 52 installed skill files byte-for-byte with their Git baselines. The upstream skill data validator also passed.
+
+Visual verification used Linux/Xvfb with Carlito. Segoe UI is selected when available and Windows visuals were outside this verification. Phase 3 uses read-only workflows with in-memory table filtering and all-time views, which are suitable for the academic dataset. High-volume histories would benefit from pagination.

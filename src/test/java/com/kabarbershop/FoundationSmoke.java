@@ -59,7 +59,7 @@ public final class FoundationSmoke {
                         .filter(JFrame.class::isInstance).map(JFrame.class::cast)
                         .filter(JFrame::isShowing).findFirst().orElseThrow();
                 frame.set(window);
-                require(window.getTitle().equals("KA Barbershop"), "Unexpected window title");
+                require(window.getTitle().equals("K&A Barbershop"), "Unexpected window title");
                 var content = window.getContentPane();
                 bounds.set(new Rectangle(content.getLocationOnScreen(), content.getSize()));
             });
@@ -70,7 +70,7 @@ public final class FoundationSmoke {
             require(pixelCount(image, 0x222923) > 1_000, "Charcoal sidebar did not render");
             require(pixelCount(image, 0xF6F5F1) > 1_000, "Ivory background did not render");
             require(pixelCount(image, 0xFFFFFF) > 1_000, "White settings surface did not render");
-            require(pixelCount(image, 0x405841) > 10, "Olive settings text did not render");
+            require(pixelCount(image, 0x405841) > 10, "Olive navigation accent did not render");
             require(ImageIO.write(image, "png", screenshot.toFile()), "PNG writer is unavailable");
             System.out.println("Swing application launched and rendered under Xvfb: " + screenshot);
         } finally {

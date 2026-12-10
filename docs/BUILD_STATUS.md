@@ -23,3 +23,9 @@ Phase 1 was merged into `main` in [pull request #2](https://github.com/zaqout7/K
 ## Phase 2 — PostgreSQL integration and business logic
 
 The database foundation adds session and environment connection settings, seven table DAOs, transactional catalog, scheduling, and review services, and completed-only financial reporting. Maven and the disposable PostgreSQL integration suite passed. The Phase 2 publishing checkpoint is the pull request from `rebuild/02-database` into `main`.
+
+Phase 2 was merged into `main` in [pull request #3](https://github.com/zaqout7/KA-Barbershop/pull/3).
+
+## Phase 3 — Native Swing desktop
+
+The eight Swing views use the existing PostgreSQL read APIs. The desktop adds live navigation, search, sorting, date filters, details, and session connection settings. See the [verification record](PROGRESS.md#phase-3-progress) and [screenshot index](screenshots/phase-3/README.md). The publishing checkpoint is the non-draft pull request from `rebuild/03-desktop-ui` into `main`.

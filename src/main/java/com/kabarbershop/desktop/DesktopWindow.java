@@ -1,0 +1,337 @@
+package com.kabarbershop.desktop;
+
+import com.kabarbershop.database.Database;
+import com.kabarbershop.database.DatabaseException;
+import com.kabarbershop.database.DatabaseSettings;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.swing.AbstractAction;
+import javax.swing.JComponent;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingWorker;
+
+public final class DesktopWindow extends JFrame {
+    enum Route {
+        OVERVIEW("Overview", "Schedule, workload and recent appointments", Glyph.OVERVIEW),
+        APPOINTMENTS("Appointments", "Booking history and appointment details", Glyph.CALENDAR),
+        CUSTOMERS("Customers", "Customer directory and appointment history", Glyph.CUSTOMERS),
+        BARBERS("Barbers", "Barber directory, services and workload", Glyph.BARBER),
+        SERVICES("Services", "Service catalog and barber-specific pricing", Glyph.SERVICES),
+        AVAILABILITY("Availability", "Time windows and booking occupancy", Glyph.CLOCK),
+        REPORTS("Financial reports", "Completed revenue, commissions and appointment activity", Glyph.REPORTS),
+        REVIEWS("Reviews", "Customer feedback and barber ratings", Glyph.REVIEWS);
+
+        final String label;
+        final String description;
+        final Glyph glyph;
+
+        Route(String label, String description, Glyph glyph) {
+            this.label = label;
+            this.description = description;
+            this.glyph = glyph;
+        }
+    }
+
+    private final Database database;
+    final ShopData data;
+    private final CardLayout cards = new CardLayout();
+    private final JPanel screens = Theme.clear(cards);
+    private final Map<Route, Screen> pages = new EnumMap<>(Route.class);
+    private final Map<Route, Theme.FlatButton> navigation = new EnumMap<>(Route.class);
+    private final JLabel title = Theme.label("", 27, Font.BOLD, Theme.CHARCOAL);
+    private final JLabel description = Theme.muted("");
+    private final JLabel status = Theme.label("Checking connection", 13, Font.PLAIN, Theme.ON_DARK);
+    private Route route = Route.OVERVIEW;
+    private boolean connected;
+    private boolean checking;
+    private long request;
+    private String disconnected = "Connect to PostgreSQL to view shop records.";
+
+    public static void open() {
+        Theme.install();
+        DesktopWindow window = new DesktopWindow(new Database());
+        window.setVisible(true);
+        window.verify();
+    }
+
+    private DesktopWindow(Database database) {
+        super("K&A Barbershop");
+        this.database = database;
+        data = new ShopData(database);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setMinimumSize(new Dimension(980, 620));
+        setSize(1280, 760);
+        setLocationRelativeTo(null);
+        getContentPane().setBackground(Theme.IVORY);
+
+        pages.put(Route.OVERVIEW, new OverviewScreen(this));
+        pages.put(Route.APPOINTMENTS, new AppointmentsScreen(this));
+        pages.put(Route.CUSTOMERS, new CustomersScreen(this));
+        pages.put(Route.BARBERS, new BarbersScreen(this));
+        pages.put(Route.SERVICES, new ServicesScreen(this));
+        pages.put(Route.AVAILABILITY, new AvailabilityScreen(this));
+        pages.put(Route.REPORTS, new ReportsScreen(this));
+        pages.put(Route.REVIEWS, new ReviewsScreen(this));
+        pages.forEach((name, screen) -> screens.add(screen, name.name()));
+
+        add(sidebar(), BorderLayout.WEST);
+        JPanel content = Theme.clear(new BorderLayout(0, 16));
+        content.setBorder(Theme.inset(20, 24, 14, 24));
+        content.add(header(), BorderLayout.NORTH);
+        content.add(screens, BorderLayout.CENTER);
+        JPanel footer = Theme.clear(new BorderLayout());
+        footer.add(Theme.muted("Shop time  ·  Asia/Hebron"), BorderLayout.WEST);
+        footer.add(Theme.muted("Amounts in ILS"), BorderLayout.EAST);
+        content.add(footer, BorderLayout.SOUTH);
+        add(content, BorderLayout.CENTER);
+
+        shortcut("F5", "refresh", this::refresh);
+        shortcut("ctrl COMMA", "settings", this::openSettings);
+        navigate(route);
+    }
+
+    private JPanel header() {
+        JPanel header = Theme.clear(new BorderLayout(16, 0));
+        JPanel headings = Theme.clear(new BorderLayout(0, 3));
+        headings.add(title, BorderLayout.NORTH);
+        headings.add(description, BorderLayout.CENTER);
+        header.add(headings, BorderLayout.CENTER);
+        JPanel actions = Theme.clear(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING, 0, 4));
+        var refresh = Theme.button("Refresh", Glyph.REFRESH, false, this::refresh);
+        refresh.setToolTipText("Refresh this screen (F5)");
+        actions.add(refresh);
+        header.add(actions, BorderLayout.EAST);
+        return header;
+    }
+
+    private JPanel sidebar() {
+        JPanel sidebar = new JPanel(new BorderLayout());
+        sidebar.setBackground(Theme.CHARCOAL);
+        sidebar.setPreferredSize(new Dimension(210, 0));
+        sidebar.setBorder(Theme.inset(22, 13, 15, 13));
+
+        JPanel upper = Theme.clear(new BorderLayout(0, 22));
+        JLabel brand = Theme.label("K&A Barbershop", 19, Font.BOLD, Theme.WHITE);
+        brand.setIcon(new GlyphIcon(Glyph.SCISSORS, Theme.ON_DARK, 22));
+        brand.setIconTextGap(8);
+        brand.setBorder(Theme.inset(3, 9, 2, 0));
+        upper.add(brand, BorderLayout.NORTH);
+
+        JPanel links = Theme.clear(new java.awt.GridLayout(0, 1, 0, 4));
+        for (Route destination : Route.values()) {
+            Theme.FlatButton item = new Theme.FlatButton(destination.label,
+                    new GlyphIcon(destination.glyph, Theme.ON_DARK), Theme.CHARCOAL, Theme.ON_DARK, null) {
+                @Override Color fill() {
+                    return route == destination ? Theme.OLIVE : super.fill();
+                }
+            };
+            item.setBorder(Theme.inset(10, 12, 10, 8));
+            item.setFont(Theme.font(15, Font.BOLD));
+            item.setName("Navigate " + destination.label);
+            item.addActionListener(event -> navigate(destination));
+            item.setToolTipText(destination.label + " (Alt+" + (destination.ordinal() + 1) + ")");
+            shortcut("alt " + (destination.ordinal() + 1), destination.name(), () -> navigate(destination));
+            navigation.put(destination, item);
+            links.add(item);
+        }
+        upper.add(links, BorderLayout.CENTER);
+        sidebar.add(upper, BorderLayout.NORTH);
+
+        JPanel utilities = Theme.clear(new BorderLayout(0, 6));
+        utilities.setBorder(Theme.inset(10, 0, 0, 0));
+        status.setBorder(Theme.inset(4, 12, 4, 2));
+        status.setName("Connection status");
+        utilities.add(status, BorderLayout.NORTH);
+        Theme.FlatButton settings = new Theme.FlatButton("Database settings",
+                new GlyphIcon(Glyph.SETTINGS, Theme.ON_DARK), Theme.CHARCOAL, Theme.ON_DARK, new Color(0x536152));
+        settings.setName("Open database settings");
+        settings.setBorder(Theme.inset(9, 11, 9, 7));
+        settings.setToolTipText("Database settings (Ctrl+,)");
+        settings.addActionListener(event -> openSettings());
+        utilities.add(settings, BorderLayout.SOUTH);
+        sidebar.add(utilities, BorderLayout.SOUTH);
+        return sidebar;
+    }
+
+    private void shortcut(String key, String action, Runnable command) {
+        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), action);
+        getRootPane().getActionMap().put(action, new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent event) { command.run(); }
+        });
+    }
+
+    private void navigate(Route destination) {
+        request++;
+        route = destination;
+        title.setText(route.label);
+        description.setText(route.description);
+        cards.show(screens, route.name());
+        navigation.forEach((key, button) -> {
+            button.setForeground(key == route ? Theme.WHITE : Theme.ON_DARK);
+            button.getAccessibleContext().setAccessibleDescription(key == route ? "Current screen" : null);
+            button.repaint();
+        });
+        if (isShowing()) {
+            navigation.get(route).requestFocusInWindow();
+        }
+        showCurrent();
+    }
+
+    void refresh() {
+        if (!connected && !checking) {
+            verify();
+        } else {
+            showCurrent();
+        }
+    }
+
+    private void showCurrent() {
+        Screen screen = pages.get(route);
+        if (checking) {
+            screen.loading("Checking the PostgreSQL connection.");
+        } else if (connected) {
+            screen.refresh();
+        } else {
+            screen.unavailable("Database disconnected", disconnected, true);
+        }
+    }
+
+    private void verify() {
+        switchConnection(() -> database.verify(), false, () -> {}, message -> {});
+    }
+
+    void openSettings() {
+        new SettingsDialog(this).setVisible(true);
+    }
+
+    void saveConnection(DatabaseSettings settings, Runnable success, Consumer<String> failure) {
+        switchConnection(() -> database.connectForSession(settings), true, success, failure);
+    }
+
+    void useEnvironment(Runnable success, Consumer<String> failure) {
+        switchConnection(() -> {
+            database.clearSessionSettings();
+            database.verify();
+        }, false, success, failure);
+    }
+
+    private void switchConnection(Runnable check, boolean keepOnFailure, Runnable success, Consumer<String> failure) {
+        request++;
+        checking = true;
+        status.setText("Checking connection");
+        showCurrent();
+        run(() -> {
+            check.run();
+            return null;
+        }, ignored -> {
+            checking = false;
+            connected = true;
+            status.setText("Connected to PostgreSQL");
+            success.run();
+            showCurrent();
+        }, problem -> {
+            checking = false;
+            String message = friendly(problem);
+            if (!keepOnFailure || !connected) {
+                disconnect(message);
+            } else {
+                status.setText("Connected to PostgreSQL");
+                showCurrent();
+            }
+            failure.accept(message);
+        });
+    }
+
+    <T> void load(Screen screen, Supplier<T> action, Consumer<T> result) {
+        if (pages.get(route) != screen || !connected || checking) {
+            return;
+        }
+        long current = ++request;
+        screen.loading("Reading " + route.label.toLowerCase(java.util.Locale.ENGLISH) + " from PostgreSQL.");
+        run(action, value -> {
+            if (current == request) {
+                result.accept(value);
+                screen.ready();
+            }
+        }, error -> {
+            if (current != request) {
+                return;
+            }
+            if (isDisconnected(error)) {
+                disconnect(friendly(error));
+            } else {
+                screen.unavailable("Could not load this view", friendly(error), false);
+            }
+        });
+    }
+
+    <T> void detail(Screen screen, Supplier<T> action, Consumer<T> result, Consumer<String> failure) {
+        long current = request;
+        if (pages.get(route) != screen || !connected || checking) {
+            return;
+        }
+        run(action, value -> {
+            if (current == request) {
+                result.accept(value);
+            }
+        }, error -> {
+            if (current == request) {
+                if (isDisconnected(error)) {
+                    disconnect(friendly(error));
+                } else {
+                    failure.accept(friendly(error));
+                }
+            }
+        });
+    }
+
+    private void disconnect(String message) {
+        request++;
+        connected = false;
+        disconnected = message;
+        status.setText("Database disconnected");
+        showCurrent();
+    }
+
+    private static boolean isDisconnected(Throwable problem) {
+        return problem instanceof DatabaseException db && (db.kind() == DatabaseException.Kind.CONNECTION
+                || db.kind() == DatabaseException.Kind.AUTHENTICATION);
+    }
+
+    private static String friendly(Throwable problem) {
+        return problem instanceof DatabaseException db ? db.getMessage()
+                : "The operation could not be completed. Refresh to try again.";
+    }
+
+    private static <T> void run(Supplier<T> work, Consumer<T> success, Consumer<Throwable> failure) {
+        new SwingWorker<T, Void>() {
+            @Override protected T doInBackground() {
+                return work.get();
+            }
+
+            @Override protected void done() {
+                try {
+                    success.accept(get());
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    failure.accept(error);
+                } catch (ExecutionException error) {
+                    failure.accept(error.getCause());
+                }
+            }
+        }.execute();
+    }
+
+}
