@@ -41,3 +41,9 @@ Phase 4 was merged into `main` in [pull request #5](https://github.com/zaqout7/K
 ## Phase 5 — Quality assurance and desktop polish
 
 The QA branch adds targeted scheduling, connection, date, and desktop fixes. The [QA report](QA_REPORT.md) records the verification and remaining limitations. The [screenshot index](screenshots/phase-5/README.md) records the rendered desktop captures.
+
+Phase 5 was merged into `main` in [pull request #6](https://github.com/zaqout7/KA-Barbershop/pull/6).
+
+## Phase 6 — Package and academic delivery
+
+Version 1.0.0 builds a standalone JAR and a Windows ZIP with the original database scripts, launcher, setup guides, and third-party notices. See the [release guide](RELEASE.md) for packaging and the post-merge publication workflow. The [project guide](PROJECT_GUIDE.md), [viva guide](VIVA_GUIDE.md), and [demo guide](DEMO_GUIDE.md) describe the checked-in application and schema.

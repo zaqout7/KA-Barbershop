@@ -48,3 +48,13 @@ Publish the verified commit, compare local and remote SHAs, and open a non-draft
 - [x] Verify the academic and skill baselines and review the publication contents.
 
 Publish the verified commit, compare its local and remote SHAs, and open a non-draft pull request against `main` from `rebuild/05-quality-assurance`.
+
+# Phase 6 task plan
+
+- [x] Confirm PR #6 was merged and branch from current remote `main`.
+- [x] Package the standalone JAR, original SQL, Windows launcher, and runtime notices.
+- [x] Write Windows and pgAdmin instructions and academic delivery guides.
+- [x] Run the existing native suites and verify the isolated release payload and checksums.
+- [x] Add Windows launcher CI and a release workflow for the merged `main` commit.
+
+Publish `rebuild/06-final-release`, verify the remote SHA, and open a pull request against `main`. Run the release workflow after the Phase 6 merge.

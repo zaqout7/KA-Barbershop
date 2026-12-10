@@ -15,3 +15,7 @@ The academic model stores customers, barbers, services, barber-specific offering
 ## Phase 1 acceptance
 
 Phase 1 delivers the repository skills, reproducible toolchain setup, Maven project layout, a launchable settings window, and written architecture and findings. Verification must compile Java 21, load the original SQL into disposable native PostgreSQL, exercise JDBC and constraints, and render Swing under Xvfb. GitHub publication requires a matching remote branch SHA and a pull request against `main`.
+
+## Version 1.0.0 delivery
+
+Distribute a standalone Java 21 Swing JAR and a Windows ZIP with the launcher, original SQL, installation and database instructions, user guide, and dependency notices. Java and PostgreSQL are installed separately. The release assets include SHA-256 hashes. The academic handoff includes the project, viva, and demo guides.

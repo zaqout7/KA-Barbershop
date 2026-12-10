@@ -15,6 +15,7 @@ if [[ -n ${KA_MAVEN_SETTINGS:-} ]]; then
     maven_options+=(--settings "$KA_MAVEN_SETTINGS")
 fi
 mvn --batch-mode --no-transfer-progress "${maven_options[@]}" clean verify
+test_classpath='target/test-classes:target/KA-Barbershop.jar'
 
 scratch=$(mktemp -d /tmp/ka-barbershop-pg.XXXXXX)
 cleanup() {
@@ -56,7 +57,7 @@ psql "${connection[@]}" --dbname=ka_foundation -X -v ON_ERROR_STOP=1 \
 jdbc_url="jdbc:postgresql://127.0.0.1:$port/ka_foundation?connectTimeout=5&socketTimeout=10"
 if [[ ${1:-} == --database ]]; then
     KA_DB_URL="$jdbc_url" KA_DB_USER=postgres KA_DB_PASSWORD="$db_password" \
-        java -cp "target/test-classes:target/classes:$KA_RUNTIME_CLASSPATH" \
+        java -cp "$test_classpath" \
         com.kabarbershop.database.DatabaseIntegration "$scratch/data" "$scratch/server.log" "$server_options"
     exit
 fi
@@ -64,16 +65,15 @@ fi
 export KA_DB_URL="$jdbc_url" KA_DB_USER=postgres KA_DB_PASSWORD="$db_password"
 if [[ ${1:-} == --quality-data ]]; then
     exec_status=0
-    java -cp "target/test-classes:target/classes:$KA_RUNTIME_CLASSPATH" \
+    java -cp "$test_classpath" \
         com.kabarbershop.database.QualityDatabase || exec_status=$?
     exit "$exec_status"
 fi
 if [[ ${1:-} == --desktop || ${1:-} == --business || ${1:-} == --qa ]]; then
-    application_jar=(target/ka-barbershop-*.jar)
     display_size=1600x900
     if [[ ${1:-} == --qa ]]; then display_size=1920x1080; fi
     xvfb-run --auto-servernum --server-args="-screen 0 ${display_size}x24" \
-        java -Dawt.useSystemAAFontSettings=on -cp "target/test-classes:${application_jar[0]}" \
+        java -Dawt.useSystemAAFontSettings=on -cp "$test_classpath" \
         com.kabarbershop.desktop.DesktopIntegration target/desktop-screenshots \
         "$scratch/data" "$scratch/server.log" "$server_options" "${1:-}"
     exit
@@ -82,5 +82,5 @@ fi
 KA_SMOKE_JDBC_URL="$jdbc_url" \
 KA_SMOKE_DB_PASSWORD="$db_password" \
     xvfb-run --auto-servernum --server-args='-screen 0 1280x800x24' \
-    java -cp "target/test-classes:target/classes:$KA_RUNTIME_CLASSPATH" \
+    java -cp "$test_classpath" \
     com.kabarbershop.FoundationSmoke target/foundation-swing.png
