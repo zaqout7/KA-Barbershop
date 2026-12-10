@@ -15,6 +15,14 @@ Use Segoe UI, then Carlito, Liberation Sans, and Java's logical `SansSerif`. Bod
 
 Use `JTable` and `JScrollPane` for dense datasets. Start with roughly 26–28 px rows at normal scale, readable headers, right-aligned currency, clear selection, and visible keyboard focus. Use aligned labels next to input fields, logical tab order, and specific validation feedback. Pair color cues with text. Use standard Swing accessibility and input maps for interactive controls.
 
-Keep navigation tied to real workflows. Use rectangular surfaces and low visual ornament. Omit gradients, glass effects, oversized headings, pill-heavy layouts, and decorative cards. The Phase 1 window establishes the palette, typography, and spacing with an English shop settings view showing `ILS` and `Asia/Hebron`.
+Keep navigation tied to real workflows. Use rectangular surfaces and low visual ornament. Omit gradients, glass effects, oversized headings, pill-heavy layouts, and decorative cards.
 
 UI/UX Pro Max supplies general guidance on hierarchy and accessibility. The project palette, typography, and `swing-ui-design` skill govern the native implementation.
+
+## Phase 3 workspace
+
+The fixed sidebar identifies K&A Barbershop and keeps all eight views and the database connection action in one place. Graphics2D line icons accompany visible text. The olive selection and focus outlines serve distinct navigation purposes. `Alt+1` through `Alt+8` navigate the views in sidebar order, `F5` refreshes, and `Ctrl+,` opens database settings.
+
+Use a full-width table for bookings or availability and a directory-and-detail layout for customers, barbers, and services. Numeric cells and headers align to the right. Status and availability text remain readable without color. Row selection drives the linked history or detail, and appointment and review tables open details with Enter or a double-click. Blank date fields represent all time until a range is applied. Date entry uses `YYYY-MM-DD`, with an inclusive Through date.
+
+The Overview defaults to today's date in `Asia/Hebron`. Its daily schedule, counts, revenue, commissions, and workload follow the selected date. Recent appointments cover all dates. Financial reports use completed appointments for revenue, commissions, and net shop revenue, and show statuses separately. [Screenshot index](screenshots/phase-3/README.md)

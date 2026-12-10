@@ -1,0 +1,5 @@
+package com.kabarbershop.desktop;
+
+enum Glyph {
+    SCISSORS, OVERVIEW, CALENDAR, CUSTOMERS, BARBER, SERVICES, CLOCK, REPORTS, REVIEWS, SETTINGS, REFRESH, CHEVRON
+}

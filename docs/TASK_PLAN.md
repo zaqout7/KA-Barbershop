@@ -20,3 +20,12 @@ Phase 1 ends at the publishing checkpoint. Phase 2 requires its own scope and au
 - [x] Review the staged files and confirm the academic files match the original bytes.
 
 Publish the verified commit to `rebuild/02-database`, check the GitHub branch SHA, and open a non-draft pull request against `main`.
+
+# Phase 3 task plan
+
+- [x] Confirm pull request #3 was merged and branch from current remote `main`.
+- [x] Build the shared Swing workspace and eight live read workflows using the Phase 2 APIs.
+- [x] Verify the UI and database regression coverage. Capture and inspect all eight screens at both requested sizes.
+- [x] Review the staged files and verify academic and skill integrity.
+
+Publish the verified commit, compare its local and remote SHA, and open a non-draft pull request against `main`.

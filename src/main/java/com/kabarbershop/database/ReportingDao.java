@@ -76,6 +76,10 @@ public final class ReportingDao {
         return schedule(null, DateRange.day(day));
     }
 
+    public List<ScheduleEntry> schedule(DateRange range) {
+        return schedule(null, range);
+    }
+
     public List<ScheduleEntry> customerHistory(int customerId, DateRange range) {
         return schedule(customerId, range);
     }

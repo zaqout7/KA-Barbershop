@@ -1,0 +1,89 @@
+package com.kabarbershop.desktop;
+
+import com.kabarbershop.model.Availability;
+import com.kabarbershop.model.Barber;
+import com.kabarbershop.model.DateRange;
+import java.awt.BorderLayout;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+import javax.swing.JComboBox;
+
+import static com.kabarbershop.desktop.DataTable.*;
+
+final class AvailabilityScreen extends Screen {
+    private record BarberChoice(Barber barber) {
+        @Override public String toString() {
+            return barber == null ? "All barbers" : ShopData.barberName(barber);
+        }
+    }
+    private record Slot(String barber, Availability availability, Occupancy occupancy) {}
+    private record Snapshot(List<Barber> barbers, List<Slot> slots) {}
+
+    private final JComboBox<BarberChoice> barber = new JComboBox<>();
+    private final Controls.Range dates = new Controls.Range();
+    private final DataTable<Slot> slots = new DataTable<>("Availability windows",
+            col("Barber", 148, Slot::barber), time("Starts", 165, row -> row.availability.start()),
+            time("Ends", 165, row -> row.availability.end()),
+            num("Minutes", 102, row -> java.time.Duration.between(row.availability.start(), row.availability.end()).toMinutes()),
+            col("Occupancy", 126, Slot::occupancy));
+    private boolean populating;
+
+    AvailabilityScreen(DesktopWindow window) {
+        super(window);
+        barber.addItem(new BarberChoice(null));
+        Theme.combo(barber);
+        barber.setName("Availability barber");
+        barber.getAccessibleContext().setAccessibleName("Availability barber");
+        barber.addActionListener(event -> {
+            if (!populating) {
+                refresh();
+            }
+        });
+        addControls(dates.toolbar(this::error, this::refresh, Controls.field("Barber", barber)));
+        slots.setEmptyMessage("No availability windows match this selection.");
+        body.add(slots, BorderLayout.CENTER);
+    }
+
+    @Override void refresh() {
+        BarberChoice selected = (BarberChoice) barber.getSelectedItem();
+        Integer id = selected == null || selected.barber == null ? null : selected.barber.id();
+        DateRange range = dates.active();
+        load(() -> loadSlots(id, range), result -> {
+            populating = true;
+            try {
+                barber.removeAllItems();
+                barber.addItem(new BarberChoice(null));
+                for (Barber row : result.barbers) {
+                    var choice = new BarberChoice(row);
+                    barber.addItem(choice);
+                    if (id != null && id == row.id()) {
+                        barber.setSelectedItem(choice);
+                    }
+                }
+            } finally {
+                populating = false;
+            }
+            slots.setRows(result.slots);
+        });
+    }
+
+    private Snapshot loadSlots(Integer id, DateRange range) {
+        List<Barber> barbers = data.barbers.list();
+        List<Slot> results = new ArrayList<>();
+        for (Barber row : barbers) {
+            if (id != null && id != row.id()) {
+                continue;
+            }
+            var open = data.availability.byBarber(row.id(), range, true).stream()
+                    .map(Availability::id).collect(Collectors.toSet());
+            for (Availability slot : data.availability.byBarber(row.id(), range, false)) {
+                Occupancy occupancy = open.contains(slot.id()) ? Occupancy.AVAILABLE : Occupancy.BOOKED;
+                results.add(new Slot(ShopData.barberName(row), slot, occupancy));
+            }
+        }
+        results.sort(Comparator.comparing((Slot slot) -> slot.availability.start()).thenComparing(Slot::barber));
+        return new Snapshot(barbers, results);
+    }
+}
