@@ -6,6 +6,8 @@ import com.kabarbershop.model.Customer;
 import com.kabarbershop.model.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Connection;
+import java.sql.SQLException;
 
 public final class CatalogService {
     private static final BigDecimal MAX_PRICE = new BigDecimal("99999999.99");
@@ -26,9 +28,13 @@ public final class CatalogService {
     }
 
     public Customer createCustomer(String firstName, String lastName, String phone) {
-        return database.write(connection -> customers.insert(connection,
-                requiredText("First name", firstName, 50), requiredText("Last name", lastName, 50),
-                requiredText("Phone number", phone, 15)));
+        return database.write(connection -> insertCustomer(connection, customers, firstName, lastName, phone));
+    }
+
+    static Customer insertCustomer(Connection connection, CustomerDao customers,
+                                   String firstName, String lastName, String phone) throws SQLException {
+        return customers.insert(connection, requiredText("First name", firstName, 50),
+                requiredText("Last name", lastName, 50), requiredText("Phone number", phone, 15));
     }
 
     public Customer updateCustomer(int id, String firstName, String lastName, String phone) {

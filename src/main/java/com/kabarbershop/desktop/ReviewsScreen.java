@@ -27,6 +27,7 @@ final class ReviewsScreen extends Screen {
             col("Barber", 124, BarberRating::barber), num("Reviews", 69, BarberRating::reviewCount),
             num("Avg / 10", 68, row -> row.averageRating().doubleValue()));
     private final JButton details;
+    private final javax.swing.JTextField search = Controls.input("Search reviews", 16);
 
     ReviewsScreen(DesktopWindow window) {
         super(window);
@@ -41,7 +42,16 @@ final class ReviewsScreen extends Screen {
         reviews.onOpen(this::showReview);
         reviews.setEmptyMessage("No reviews on record.");
         ratings.setEmptyMessage("No barber ratings on record.");
-        addControls(Controls.toolbar(details));
+        addControls(Controls.toolbar(
+                Theme.button("Add review", null, true, () -> ReviewDialog.open(window, null, null)),
+                FormActions.selection("Edit review", reviews, row -> true,
+                        row -> ReviewDialog.open(window, row.review, row.appointment)),
+                FormActions.selection("Delete review", reviews, row -> true, row ->
+                        EditDialog.confirm(window, "Delete review", "Delete the review for "
+                                + row.appointment.customer() + "?", "Delete review",
+                                () -> data.reviewService.deleteReview(row.review.id()))), details,
+                Controls.field("Search", search)));
+        Controls.onText(search, this::filter);
         body.add(Controls.split(Controls.section("Customer reviews", reviews),
                 Controls.section("Average barber ratings", ratings), 0.72, 16), BorderLayout.CENTER);
     }
@@ -51,7 +61,15 @@ final class ReviewsScreen extends Screen {
             reviews.setRows(result.reviews);
             ratings.setRows(result.ratings);
             details.setEnabled(false);
+            filter();
         });
+    }
+
+    private void filter() {
+        String value = search.getText().strip().toLowerCase(java.util.Locale.ENGLISH);
+        reviews.filter(row -> (row.appointment.customer() + " " + row.appointment.barber() + " "
+                + row.appointment.service() + " " + java.util.Objects.toString(row.review.comments(), ""))
+                .toLowerCase(java.util.Locale.ENGLISH).contains(value));
     }
 
     private Snapshot readReviews() {

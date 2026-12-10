@@ -18,13 +18,15 @@ final class AvailabilityScreen extends Screen {
             return barber == null ? "All barbers" : ShopData.barberName(barber);
         }
     }
-    private record Slot(String barber, Availability availability, Occupancy occupancy) {}
+    private record Slot(Barber barber, Availability availability, Occupancy occupancy) {
+        String barberName() { return ShopData.barberName(barber); }
+    }
     private record Snapshot(List<Barber> barbers, List<Slot> slots) {}
 
     private final JComboBox<BarberChoice> barber = new JComboBox<>();
     private final Controls.Range dates = new Controls.Range();
     private final DataTable<Slot> slots = new DataTable<>("Availability windows",
-            col("Barber", 148, Slot::barber), time("Starts", 165, row -> row.availability.start()),
+            col("Barber", 148, Slot::barberName), time("Starts", 165, row -> row.availability.start()),
             time("Ends", 165, row -> row.availability.end()),
             num("Minutes", 102, row -> java.time.Duration.between(row.availability.start(), row.availability.end()).toMinutes()),
             col("Occupancy", 126, Slot::occupancy));
@@ -41,7 +43,18 @@ final class AvailabilityScreen extends Screen {
                 refresh();
             }
         });
-        addControls(dates.toolbar(this::error, this::refresh, Controls.field("Barber", barber)));
+        addControls(Controls.rows(Controls.toolbar(
+                Theme.button("Add availability", null, true, () -> {
+                    BarberChoice current = (BarberChoice) barber.getSelectedItem();
+                    AvailabilityDialog.open(window, null, current == null ? null : current.barber);
+                }),
+                FormActions.selection("Edit availability", slots, row -> true,
+                        row -> AvailabilityDialog.open(window, row.availability, row.barber)),
+                FormActions.selection("Delete availability", slots, row -> true, row ->
+                        EditDialog.confirm(window, "Delete availability", "Delete this window for "
+                                + row.barberName() + "? Windows referenced by appointment history are protected.",
+                                "Delete availability", () -> data.scheduler.deleteAvailability(row.availability.id())))),
+                dates.toolbar(this::error, this::refresh, Controls.field("Barber", barber))));
         slots.setEmptyMessage("No availability windows match this selection.");
         body.add(slots, BorderLayout.CENTER);
     }
@@ -80,10 +93,10 @@ final class AvailabilityScreen extends Screen {
                     .map(Availability::id).collect(Collectors.toSet());
             for (Availability slot : data.availability.byBarber(row.id(), range, false)) {
                 Occupancy occupancy = open.contains(slot.id()) ? Occupancy.AVAILABLE : Occupancy.BOOKED;
-                results.add(new Slot(ShopData.barberName(row), slot, occupancy));
+                results.add(new Slot(row, slot, occupancy));
             }
         }
-        results.sort(Comparator.comparing((Slot slot) -> slot.availability.start()).thenComparing(Slot::barber));
+        results.sort(Comparator.comparing((Slot slot) -> slot.availability.start()).thenComparing(Slot::barberName));
         return new Snapshot(barbers, results);
     }
 }

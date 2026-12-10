@@ -172,7 +172,7 @@ public final class DesktopWindow extends JFrame {
         });
     }
 
-    private void navigate(Route destination) {
+    void navigate(Route destination) {
         request++;
         route = destination;
         title.setText(route.label);
@@ -305,14 +305,33 @@ public final class DesktopWindow extends JFrame {
         showCurrent();
     }
 
+    <T> void dialogQuery(Supplier<T> work, Consumer<T> result, Consumer<String> failure) {
+        run(work, result, error -> failure.accept(friendly(error)));
+    }
+
+    void save(Runnable work, Runnable success, Consumer<String> failure) {
+        run(() -> {
+            work.run();
+            return null;
+        }, ignored -> {
+            success.run();
+            refresh();
+        }, problem -> {
+            if (isDisconnected(problem)) {
+                disconnect(friendly(problem));
+            }
+            failure.accept(friendly(problem));
+        });
+    }
+
     private static boolean isDisconnected(Throwable problem) {
         return problem instanceof DatabaseException db && (db.kind() == DatabaseException.Kind.CONNECTION
                 || db.kind() == DatabaseException.Kind.AUTHENTICATION);
     }
 
     private static String friendly(Throwable problem) {
-        return problem instanceof DatabaseException db ? db.getMessage()
-                : "The operation could not be completed. Refresh to try again.";
+        return problem instanceof DatabaseException || problem instanceof com.kabarbershop.database.BusinessException
+                ? problem.getMessage() : "The operation could not be completed. Refresh to try again.";
     }
 
     private static <T> void run(Supplier<T> work, Consumer<T> success, Consumer<Throwable> failure) {

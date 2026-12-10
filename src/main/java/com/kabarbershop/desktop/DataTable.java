@@ -201,6 +201,15 @@ final class DataTable<T> extends JPanel {
         return row < 0 ? null : rows.get(table.convertRowIndexToModel(row));
     }
 
+    void selectMatching(Predicate<T> predicate) {
+        for (int row = 0; row < table.getRowCount(); row++) {
+            if (predicate.test(rows.get(table.convertRowIndexToModel(row)))) {
+                table.setRowSelectionInterval(row, row);
+                return;
+            }
+        }
+    }
+
     void selectFirst() {
         if (table.getRowCount() > 0) {
             table.setRowSelectionInterval(0, 0);

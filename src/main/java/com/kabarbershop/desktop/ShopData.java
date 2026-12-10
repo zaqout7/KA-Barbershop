@@ -4,6 +4,9 @@ import com.kabarbershop.database.AvailabilityDao;
 import com.kabarbershop.database.BarberDao;
 import com.kabarbershop.database.BarberServiceDao;
 import com.kabarbershop.database.CustomerDao;
+import com.kabarbershop.database.CatalogService;
+import com.kabarbershop.database.SchedulingService;
+import com.kabarbershop.database.ReviewService;
 import com.kabarbershop.database.Database;
 import com.kabarbershop.database.ReportingDao;
 import com.kabarbershop.database.ReviewDao;
@@ -13,6 +16,9 @@ import java.util.Comparator;
 import java.util.List;
 
 final class ShopData {
+    final CatalogService catalog;
+    final SchedulingService scheduler;
+    final ReviewService reviewService;
     final CustomerDao customers;
     final BarberDao barbers;
     final ServiceDao services;
@@ -22,6 +28,9 @@ final class ShopData {
     final ReportingDao reports;
 
     ShopData(Database database) {
+        catalog = new CatalogService(database);
+        scheduler = new SchedulingService(database);
+        reviewService = new ReviewService(database);
         customers = new CustomerDao(database);
         barbers = new BarberDao(database);
         services = new ServiceDao(database);

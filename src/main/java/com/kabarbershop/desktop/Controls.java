@@ -27,6 +27,14 @@ final class Controls {
         return bar;
     }
 
+    static JPanel rows(JComponent... components) {
+        JPanel panel = Theme.clear(new GridLayout(0, 1, 0, 6));
+        for (JComponent component : components) {
+            panel.add(component);
+        }
+        return panel;
+    }
+
     static JPanel field(String text, JComponent input) {
         JPanel group = Theme.clear(new BorderLayout(6, 0));
         JLabel label = Theme.muted(text);

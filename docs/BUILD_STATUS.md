@@ -29,3 +29,9 @@ Phase 2 was merged into `main` in [pull request #3](https://github.com/zaqout7/K
 ## Phase 3 — Native Swing desktop
 
 The eight Swing views use the existing PostgreSQL read APIs. The desktop adds live navigation, search, sorting, date filters, details, and session connection settings. See the [verification record](PROGRESS.md#phase-3-progress) and [screenshot index](screenshots/phase-3/README.md). The publishing checkpoint is the non-draft pull request from `rebuild/03-desktop-ui` into `main`.
+
+Phase 3 was merged into `main` in [pull request #4](https://github.com/zaqout7/KA-Barbershop/pull/4).
+
+## Phase 4 — Functional desktop management
+
+The workspace provides customer, barber, service, assignment, availability, and review management, plus booking, rescheduling, and appointment status workflows. Reports use the saved PostgreSQL data and the Overview provides shortcuts to common actions. See the [verification record](PROGRESS.md#phase-4-progress) and [screenshot index](screenshots/phase-4/README.md).

@@ -14,7 +14,12 @@ public final class AvailabilityDao extends JdbcDao<Availability> {
     }
 
     public List<Availability> byBarber(int barberId, DateRange range, boolean openOnly) {
-        return database.read(connection -> query(connection, this::map, """
+        return database.read(connection -> byBarber(connection, barberId, range, openOnly));
+    }
+
+    List<Availability> byBarber(Connection connection, int barberId, DateRange range, boolean openOnly)
+            throws SQLException {
+        return query(connection, this::map, """
                 SELECT av.* FROM availability av
                 WHERE av.barber_id = ?
                   AND av.starttime >= COALESCE(?, '-infinity'::timestamp)
@@ -27,7 +32,7 @@ public final class AvailabilityDao extends JdbcDao<Availability> {
                         AND (booked.barber_id = av.barber_id OR bs.barber_id = av.barber_id)
                         AND booked.starttime < av.endtime AND booked.endtime > av.starttime))
                 ORDER BY av.starttime, av.availability_id
-                """, barberId, range.startTime(), range.endTime(), openOnly));
+                """, barberId, range.startTime(), range.endTime(), openOnly);
     }
 
     boolean overlaps(Connection connection, int barberId, LocalDateTime start, LocalDateTime end, Integer excludedId)

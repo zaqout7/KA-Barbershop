@@ -45,11 +45,11 @@ public final class DesktopIntegration {
         new View(DesktopWindow.Route.REVIEWS, "Reviews table", 5, "Average barber ratings", 5)
     };
 
-    private final DesktopWindow frame;
-    private final Path screenshots;
+    final DesktopWindow frame;
+    final Path screenshots;
     private final Robot robot;
 
-    private DesktopIntegration(DesktopWindow frame, Path screenshots) throws Exception {
+    DesktopIntegration(DesktopWindow frame, Path screenshots) throws Exception {
         this.frame = frame;
         this.screenshots = screenshots;
         robot = new Robot();
@@ -68,6 +68,9 @@ public final class DesktopIntegration {
             test.settings();
             test.responsiveness();
             test.reconnect(args[1], args[2], args[3]);
+            if (args.length > 4 && args[4].equals("--business")) {
+                new BusinessWorkflows(test).run();
+            }
             System.out.println("PASS eight live Swing views, 16 requested window captures, compact window, settings, and recovery.");
         } finally {
             edt(() -> {
@@ -79,7 +82,7 @@ public final class DesktopIntegration {
         }
     }
 
-    private static DesktopWindow frame() {
+    static DesktopWindow frame() {
         return Arrays.stream(Window.getWindows()).filter(Window::isShowing)
                 .filter(DesktopWindow.class::isInstance).map(DesktopWindow.class::cast).findFirst().orElse(null);
     }
@@ -285,21 +288,21 @@ public final class DesktopIntegration {
         System.out.println("PASS server outage clears live figures and retry reloads them after restart.");
     }
 
-    private void navigate(DesktopWindow.Route view) throws Exception {
+    void navigate(DesktopWindow.Route view) throws Exception {
         edt(() -> {
             ((AbstractButton) named(frame, "Navigate " + view.label)).doClick(0);
             return null;
         });
     }
 
-    private void selectFirst(String name) throws Exception {
+    void selectFirst(String name) throws Exception {
         edt(() -> {
             table(name).setRowSelectionInterval(0, 0);
             return null;
         });
     }
 
-    private void choose(String name, String label) throws Exception {
+    void choose(String name, String label) throws Exception {
         edt(() -> {
             JComboBox<?> menu = (JComboBox<?>) named(frame, name);
             for (int index = 0; index < menu.getItemCount(); index++) {
@@ -316,25 +319,25 @@ public final class DesktopIntegration {
         return (JTextField) named(frame, name);
     }
 
-    private void set(String field, String value) throws Exception {
+    void set(String field, String value) throws Exception {
         edt(() -> {
             text(field).setText(value);
             return null;
         });
     }
 
-    private void rows(String name, int count) throws Exception {
+    void rows(String name, int count) throws Exception {
         await(name + " has " + count + " rows", () -> {
             JTable table = table(name);
             return table != null && table.getRowCount() == count;
         });
     }
 
-    private JTable table(String name) {
+    JTable table(String name) {
         return visible(frame, JTable.class).filter(table -> name.equals(table.getName())).findFirst().orElse(null);
     }
 
-    private void click(String label) throws Exception {
+    void click(String label) throws Exception {
         edt(() -> {
             button(frame, label).doClick(0);
             return null;
@@ -349,19 +352,22 @@ public final class DesktopIntegration {
         robot.waitForIdle();
     }
 
-    private void showDialog(String openButton, String title) throws Exception {
+    void showDialog(String openButton, String title) throws Exception {
+        await(openButton + " is available", () -> visible(frame, AbstractButton.class)
+                .anyMatch(button -> openButton.equals(button.getText()) && button.isEnabled()));
         SwingUtilities.invokeLater(() -> button(frame, openButton).doClick(0));
         await(title + " dialog opens", () -> dialog(title) != null);
     }
 
-    private void dialogButton(String title, String button) throws Exception {
+    void dialogButton(String title, String button) throws Exception {
+        await(button + " is enabled in " + title, () -> dialog(title) != null && button(dialog(title), button).isEnabled());
         edt(() -> {
             button(dialog(title), button).doClick(0);
             return null;
         });
     }
 
-    private static JDialog dialog(String title) {
+    static JDialog dialog(String title) {
         return Arrays.stream(Window.getWindows()).filter(Window::isShowing).filter(JDialog.class::isInstance)
                 .map(JDialog.class::cast).filter(dialog -> title.equals(dialog.getTitle())).findFirst().orElse(null);
     }
@@ -374,7 +380,7 @@ public final class DesktopIntegration {
         });
     }
 
-    private void capture(Window window, String file, int width, int height) throws Exception {
+    void capture(Window window, String file, int width, int height) throws Exception {
         robot.waitForIdle();
         Rectangle bounds = edt(window::getBounds);
         if (width > 0) {
@@ -394,17 +400,17 @@ public final class DesktopIntegration {
         check(completed && process.exitValue() == 0, "PostgreSQL control command");
     }
 
-    private static Component named(Container root, String name) {
+    static Component named(Container root, String name) {
         return visible(root, Component.class).filter(component -> name.equals(component.getName())).findFirst()
                 .orElseThrow(() -> new AssertionError("No visible component named " + name));
     }
 
-    private static AbstractButton button(Container root, String text) {
+    static AbstractButton button(Container root, String text) {
         return visible(root, AbstractButton.class).filter(button -> text.equals(button.getText())).findFirst()
                 .orElseThrow(() -> new AssertionError("No visible button named " + text));
     }
 
-    private static boolean hasLabel(Container root, String text) {
+    static boolean hasLabel(Container root, String text) {
         return visible(root, JLabel.class).anyMatch(label -> text.equals(label.getText()));
     }
 
@@ -418,7 +424,7 @@ public final class DesktopIntegration {
                 : Stream.of(root);
     }
 
-    private static void await(String action, Callable<Boolean> condition) throws Exception {
+    static void await(String action, Callable<Boolean> condition) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
         do {
             if (edt(condition)) {
@@ -429,13 +435,13 @@ public final class DesktopIntegration {
         throw new AssertionError("Timed out: " + action);
     }
 
-    private static <T> T edt(Callable<T> work) throws Exception {
+    static <T> T edt(Callable<T> work) throws Exception {
         var task = new FutureTask<>(work);
         SwingUtilities.invokeAndWait(task);
         return task.get();
     }
 
-    private static void check(boolean condition, String description) {
+    static void check(boolean condition, String description) {
         if (!condition) {
             throw new AssertionError(description);
         }

@@ -32,7 +32,7 @@ public final class AppointmentDao extends JdbcDao<Appointment> {
                 """, customerId, barberId, statusValue, range.startTime(), range.endTime()));
     }
 
-    boolean conflicts(Connection connection, int customerId, Availability slot, Integer excludedId) throws SQLException {
+    boolean conflicts(Connection connection, Integer customerId, Availability slot, Integer excludedId) throws SQLException {
         return exists(connection, """
                 SELECT 1 FROM appointment a
                 JOIN availability av ON av.availability_id = a.availability_id
