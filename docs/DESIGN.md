@@ -1,0 +1,20 @@
+# Desktop design
+
+KA-Barbershop should feel like compact business software an operator can use throughout a shift. Use a charcoal sidebar for workspace identity and later navigation. Put working content on warm ivory, with white surfaces for tables and forms. Use flat surfaces and restrained borders, and reserve olive for selected navigation, primary actions, or important values.
+
+| Role | Color |
+| --- | --- |
+| Sidebar and strong text | `#222923` |
+| Accent and primary emphasis | `#405841` |
+| Workspace background | `#F6F5F1` |
+| Content surface | `#FFFFFF` |
+| Subtle border | `#DDDFD8` |
+| Secondary text | `#535B52` |
+
+Use Segoe UI, then Carlito, Liberation Sans, and Java's logical `SansSerif`. Body text is typically 13–14 px, with short pane headings around 20–24 px. Use a small set of spacing steps such as 4, 8, 12, 16, 24, and 28 px. Keep margins consistent across screens and allow standard Swing layout managers to respond to platform font metrics and window resizing.
+
+Use `JTable` and `JScrollPane` for dense datasets. Start with roughly 26–28 px rows at normal scale, readable headers, right-aligned currency, clear selection, and visible keyboard focus. Use aligned labels next to input fields, logical tab order, and specific validation feedback. Pair color cues with text. Use standard Swing accessibility and input maps for interactive controls.
+
+Keep navigation tied to real workflows. Use rectangular surfaces and low visual ornament. Omit gradients, glass effects, oversized headings, pill-heavy layouts, and decorative cards. The Phase 1 window establishes the palette, typography, and spacing with an English shop settings view showing `ILS` and `Asia/Hebron`.
+
+UI/UX Pro Max supplies general guidance on hierarchy and accessibility. The project palette, typography, and `swing-ui-design` skill govern the native implementation.

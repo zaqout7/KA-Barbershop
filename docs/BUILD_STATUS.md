@@ -7,3 +7,13 @@ The KA-Barbershop rebuild started on 2026-12-10 after access to the previous clo
 The original repository describes a Java desktop barbershop management system. Its files include SQL scripts for the database schema, constraints, and seed data, plus a draw.io diagram and an ERD reference PDF.
 
 This phase records the starting point and uses `rebuild/00-foundation-check` to verify that a commit can be published to GitHub. Dependency installation and application development are outside this phase.
+
+Phase 0 was merged into `main` in [pull request #1](https://github.com/zaqout7/KA-Barbershop/pull/1).
+
+## Phase 1 — Project foundation, skills, and toolchain
+
+Phase 1 adds the Java 21 Maven project, a native Swing settings window, repository-local agent skills, and verification scripts for PostgreSQL, JDBC, and Swing under Xvfb. The baseline is the Phase 0 merge on `main`, `05de0c7a378c26f1495ab66e61890cf6b3c0a9ff`.
+
+Local verification passed for Java compilation, native PostgreSQL schema and seed loading, JDBC connectivity, and Swing rendering. The Phase 1 pull request against `main` is the publishing checkpoint.
+
+See [progress](PROGRESS.md) for the toolchain and verification, [findings](FINDINGS.md) for the original database, and [the plan](TASK_PLAN.md) for the publishing checkpoint.
