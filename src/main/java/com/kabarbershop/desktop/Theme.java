@@ -48,6 +48,10 @@ final class Theme {
         UIManager.put("TextField.caretForeground", ui(OLIVE));
         UIManager.put("TextField.selectionBackground", ui(PALE));
         UIManager.put("TextField.selectionForeground", ui(CHARCOAL));
+        UIManager.put("ComboBox.disabledForeground", ui(MUTED));
+        UIManager.put("ComboBox.disabledBackground", ui(IVORY));
+        UIManager.put("List.selectionBackground", ui(PALE));
+        UIManager.put("List.selectionForeground", ui(CHARCOAL));
         UIManager.put("TabbedPane.selected", ui(WHITE));
         UIManager.put("ToolTip.background", ui(WHITE));
     }

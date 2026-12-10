@@ -26,3 +26,7 @@ The fixed sidebar identifies K&A Barbershop and keeps all eight views and the da
 Use a full-width table for bookings or availability and a directory-and-detail layout for customers, barbers, and services. Numeric cells and headers align to the right. Status and availability text remain readable without color. Row selection drives the linked history or detail, and appointment and review tables open details with Enter or a double-click. Blank date fields represent all time until a range is applied. Date entry uses `YYYY-MM-DD`, with an inclusive Through date.
 
 The Overview defaults to today's date in `Asia/Hebron`. Its daily schedule, counts, revenue, commissions, and workload follow the selected date. Recent appointments cover all dates. Financial reports use completed appointments for revenue, commissions, and net shop revenue, and show statuses separately. [Screenshot index](screenshots/phase-3/README.md)
+
+## Phase 4 management controls
+
+Use olive for the entry action on each screen and white buttons for actions that require a selected row. A confirmation dialog identifies the record before deletion or a terminal appointment action. Forms keep entered values on validation or database errors and disable repeat submission until the write returns. Booking shows the price and commission alongside the selected customer, barber, service, slot, and channel before the operator confirms. If the slot or price changed, the operator can refresh the choices and review the current values. [Management screenshots](screenshots/phase-4/README.md)

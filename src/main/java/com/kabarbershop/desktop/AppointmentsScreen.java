@@ -58,10 +58,26 @@ final class AppointmentsScreen extends Screen {
         Controls.onText(search, this::filter);
         status.addActionListener(event -> filter());
         var filters = Theme.clear(new GridLayout(0, 1, 0, 6));
+        filters.add(Controls.toolbar(Theme.button("New appointment", null, true, () -> new BookingDialog(window).open()),
+                FormActions.selection("Reschedule", table, AppointmentsScreen::upcoming, row -> BookingDialog.reschedule(window, row)),
+                FormActions.selection("Complete", table, AppointmentsScreen::upcoming, row -> status(row, AppointmentStatus.COMPLETED, "Complete")),
+                FormActions.selection("Cancel appointment", table, AppointmentsScreen::upcoming, row -> status(row, AppointmentStatus.CANCELED, "Cancel appointment")),
+                FormActions.selection("Mark not attended", table, AppointmentsScreen::upcoming, row ->
+                        status(row, AppointmentStatus.NOT_ATTENDED, "Mark not attended"))));
         filters.add(Controls.toolbar(Controls.field("Search", search), Controls.field("Status", status), details));
         filters.add(dates.toolbar(this::error, this::refresh));
         addControls(filters);
         body.add(table, BorderLayout.CENTER);
+    }
+
+    private static boolean upcoming(ScheduleEntry row) {
+        return row.appointment().status() == AppointmentStatus.UPCOMING;
+    }
+
+    private void status(ScheduleEntry row, AppointmentStatus newStatus, String action) {
+        EditDialog.confirm(window, action, action + " for " + row.customer() + " on "
+                + Format.DATE_TIME.format(row.start()) + "? This finalizes the appointment status.", action,
+                () -> data.scheduler.changeStatus(row.appointment().id(), newStatus));
     }
 
     private void filter() {

@@ -45,12 +45,16 @@ final class OverviewScreen extends Screen {
         date.setText(day.toString());
         date.setToolTipText("YYYY-MM-DD in shop time");
         date.addActionListener(event -> applyDate());
-        addControls(Controls.toolbar(Controls.field("Schedule date", date),
+        addControls(Controls.rows(Controls.toolbar(Controls.field("Schedule date", date),
                 Theme.button("Show date", Glyph.CALENDAR, false, this::applyDate),
                 Theme.button("Today", null, false, () -> {
                     date.setText(LocalDate.now(Format.SHOP_ZONE).toString());
                     applyDate();
-                })));
+                })),
+                Controls.toolbar(
+                        Theme.button("New appointment", null, true, () -> new BookingDialog(window).open()),
+                        Theme.button("Add customer", null, false, () -> CatalogDialogs.customer(window, null)),
+                        Theme.button("Add availability", null, false, () -> AvailabilityDialog.open(window, null, null)))));
         schedule.setEmptyMessage("No appointments on this date.");
         workload.setEmptyMessage("No barber activity on this date.");
         recent.setEmptyMessage("No appointments on record.");

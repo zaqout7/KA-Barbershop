@@ -29,3 +29,12 @@ Publish the verified commit to `rebuild/02-database`, check the GitHub branch SH
 - [x] Review the staged files and verify academic and skill integrity.
 
 Publish the verified commit, compare its local and remote SHA, and open a non-draft pull request against `main`.
+
+# Phase 4 task plan
+
+- [x] Confirm PR #4 was merged and branch from current remote `main`.
+- [x] Add management actions to the existing desktop screens and keep writes routed through the service layer.
+- [x] Verify the database regression, Swing read and write workflows, and data persistence. Capture and inspect all eight screens and representative dialogs.
+- [x] Review the staged changes and verify the original academic files and installed skills.
+
+Publish the verified commit, compare local and remote SHAs, and open a non-draft pull request against `main`.

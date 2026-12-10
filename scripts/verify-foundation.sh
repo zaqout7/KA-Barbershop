@@ -2,8 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-if (($# > 1)) || [[ ${1:-} != '' && $1 != --database && $1 != --desktop ]]; then
-    printf 'Usage: %s [--database|--desktop]\n' "$0" >&2
+if (($# > 1)) || [[ ${1:-} != '' && $1 != --database && $1 != --desktop && $1 != --business ]]; then
+    printf 'Usage: %s [--database|--desktop|--business]\n' "$0" >&2
     exit 2
 fi
 if [[ -z ${KA_RUNTIME_CLASSPATH:-} ]]; then
@@ -62,12 +62,12 @@ if [[ ${1:-} == --database ]]; then
 fi
 
 export KA_DB_URL="$jdbc_url" KA_DB_USER=postgres KA_DB_PASSWORD="$db_password"
-if [[ ${1:-} == --desktop ]]; then
+if [[ ${1:-} == --desktop || ${1:-} == --business ]]; then
     application_jar=(target/ka-barbershop-*.jar)
     xvfb-run --auto-servernum --server-args='-screen 0 1600x900x24' \
         java -Dawt.useSystemAAFontSettings=on -cp "target/test-classes:${application_jar[0]}" \
         com.kabarbershop.desktop.DesktopIntegration target/desktop-screenshots \
-        "$scratch/data" "$scratch/server.log" "$server_options"
+        "$scratch/data" "$scratch/server.log" "$server_options" "${1:-}"
     exit
 fi
 

@@ -3,6 +3,7 @@ package com.kabarbershop.desktop;
 import com.kabarbershop.database.BarberServiceDao.Offering;
 import com.kabarbershop.database.ReportingDao.BarberCommission;
 import com.kabarbershop.database.ReportingDao.BarberWorkload;
+import com.kabarbershop.database.ReportingDao.ScheduleEntry;
 import com.kabarbershop.model.Barber;
 import com.kabarbershop.model.DateRange;
 import java.awt.BorderLayout;
@@ -26,11 +27,31 @@ final class BarbersScreen extends Screen {
             col("Service", 166, Offering::serviceName), num("Minutes", 80, Offering::durationMinutes),
             money("Price", 90, row -> row.pricing().price()),
             num("Rate (%)", 90, row -> row.pricing().commissionRate().doubleValue()));
+    private final DataTable<ScheduleEntry> schedule = new DataTable<>("Barber schedule",
+            time("Starts", 146, ScheduleEntry::start), col("Customer", 126, ScheduleEntry::customer),
+            col("Service", 138, ScheduleEntry::service), col("Status", 105, row -> row.appointment().status()));
+    private final javax.swing.JTextField search = Controls.input("Search barbers", 15);
+    private record Details(List<Offering> offerings, List<ScheduleEntry> schedule) {}
+
     private Snapshot snapshot;
     private long detailRequest;
 
     BarbersScreen(DesktopWindow window) {
         super(window);
+        addControls(Controls.rows(Controls.toolbar(
+                Theme.button("Add barber", null, true, () -> CatalogDialogs.barber(window, null)),
+                FormActions.selection("Edit barber", directory, row -> true, row -> CatalogDialogs.barber(window, row)),
+                FormActions.selection("Delete barber", directory, row -> true, row ->
+                        EditDialog.confirm(window, "Delete barber", "Delete " + ShopData.barberName(row)
+                                + "? This also removes unreferenced service assignments and availability.", "Delete barber",
+                                () -> data.catalog.deleteBarber(row.id()))),
+                Controls.field("Search", search)),
+                Controls.toolbar(
+                        FormActions.selection("Assign service", directory, row -> true, row -> CatalogDialogs.assign(window, row, null)),
+                        FormActions.selection("Edit pricing", offerings, row -> true, row -> CatalogDialogs.pricing(window, row.pricing())),
+                        FormActions.selection("Remove assignment", offerings, row -> true, row -> CatalogDialogs.remove(window, row.pricing())))));
+        Controls.onText(search, this::filter);
+        schedule.onOpen(row -> AppointmentsScreen.showDetails(window, row));
         directory.setEmptyMessage("No barbers on record.");
         directory.onSelection(this::showBarber);
         var right = Theme.clear(new BorderLayout(0, 12));
@@ -38,13 +59,16 @@ final class BarbersScreen extends Screen {
         top.add(selection, BorderLayout.NORTH);
         top.add(Controls.summary(booked, completed, commissions), BorderLayout.CENTER);
         right.add(top, BorderLayout.NORTH);
-        right.add(Controls.section("Assigned services", offerings), BorderLayout.CENTER);
+        right.add(Controls.stack(Controls.section("Assigned services", offerings),
+                Controls.section("Barber schedule · all dates", schedule), 0.46, 12), BorderLayout.CENTER);
         body.add(Controls.split(Controls.section("Barber records", directory), right, 0.32, 16), BorderLayout.CENTER);
     }
 
     private void showBarber(Barber barber) {
         long current = ++detailRequest;
         offerings.setRows(List.of());
+        schedule.setRows(List.of());
+        schedule.setEmptyMessage(barber == null ? "Select a barber." : "Loading schedule…");
         if (barber == null) {
             selection.setText("Barber activity");
             booked.setText("—");
@@ -61,25 +85,43 @@ final class BarbersScreen extends Screen {
                 .map(BarberCommission::commission).findFirst().orElse(BigDecimal.ZERO);
         commissions.setText(Format.money(earned));
         offerings.setEmptyMessage("Loading assigned services…");
-        detail(() -> data.offerings.byBarber(barber.id()), rows -> {
+        detail(() -> new Details(data.offerings.byBarber(barber.id()),
+                data.reports.schedule(DateRange.allTime()).stream()
+                        .filter(row -> row.barberId() == barber.id()).toList()), result -> {
             if (current == detailRequest) {
                 offerings.setEmptyMessage("No services assigned to this barber.");
-                offerings.setRows(rows);
+                offerings.setRows(result.offerings);
+                schedule.setEmptyMessage("No appointments for this barber.");
+                schedule.setRows(result.schedule);
             }
         }, message -> {
             if (current == detailRequest) {
                 offerings.setEmptyMessage(message);
+                schedule.setEmptyMessage(message);
             }
         });
     }
 
+    private void filter() {
+        String value = search.getText().strip().toLowerCase(java.util.Locale.ENGLISH);
+        directory.filter(row -> (ShopData.barberName(row) + " " + row.phoneNumber())
+                .toLowerCase(java.util.Locale.ENGLISH).contains(value));
+        if (directory.selected() == null) {
+            directory.selectFirst();
+        }
+    }
+
     @Override void refresh() {
+        var selected = directory.selected();
         load(() -> new Snapshot(data.barbers.list(), data.reports.barberWorkload(DateRange.allTime()),
                         data.reports.commissionsByBarber(DateRange.allTime())), result -> {
             snapshot = result;
             directory.setRows(result.barbers);
             showBarber(null);
-            directory.selectFirst();
+            if (selected != null) {
+                directory.selectMatching(row -> row.id() == selected.id());
+            }
+            filter();
         });
     }
 }

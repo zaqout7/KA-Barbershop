@@ -23,11 +23,25 @@ final class ServicesScreen extends Screen {
     private final DataTable<PriceRow> prices = new DataTable<>("Barber-specific pricing",
             col("Barber", 180, PriceRow::barber), money("Price", 111, row -> row.offering.price()),
             num("Commission rate (%)", 141, row -> row.offering.commissionRate().doubleValue()));
+    private final javax.swing.JTextField search = Controls.input("Search services", 15);
     private Map<Integer, Barber> barbers = Map.of();
     private long detailRequest;
 
     ServicesScreen(DesktopWindow window) {
         super(window);
+        addControls(Controls.rows(Controls.toolbar(
+                Theme.button("Add service", null, true, () -> CatalogDialogs.service(window, null)),
+                FormActions.selection("Edit service", services, row -> true, row -> CatalogDialogs.service(window, row)),
+                FormActions.selection("Delete service", services, row -> true, row ->
+                        EditDialog.confirm(window, "Delete service", "Delete " + row.name()
+                                + "? This also removes unreferenced barber assignments.", "Delete service",
+                                () -> data.catalog.deleteService(row.id()))),
+                Controls.field("Search", search)),
+                Controls.toolbar(
+                        FormActions.selection("Assign to barber", services, row -> true, row -> CatalogDialogs.assign(window, null, row)),
+                        FormActions.selection("Edit pricing", prices, row -> true, row -> CatalogDialogs.pricing(window, row.offering)),
+                        FormActions.selection("Remove assignment", prices, row -> true, row -> CatalogDialogs.remove(window, row.offering)))));
+        Controls.onText(search, this::filter);
         services.setEmptyMessage("No services on record.");
         services.onSelection(this::showPrices);
         var right = Theme.clear(new BorderLayout(0, 7));
@@ -64,13 +78,25 @@ final class ServicesScreen extends Screen {
         return barber == null ? "Unavailable" : ShopData.barberName(barber);
     }
 
+    private void filter() {
+        String value = search.getText().strip().toLowerCase(java.util.Locale.ENGLISH);
+        services.filter(service -> service.name().toLowerCase(java.util.Locale.ENGLISH).contains(value));
+        if (services.selected() == null) {
+            services.selectFirst();
+        }
+    }
+
     @Override void refresh() {
+        var selected = services.selected();
         load(() -> new Catalog(data.services.list(), data.barbers.list().stream()
                 .collect(Collectors.toMap(Barber::id, Function.identity()))), result -> {
             services.setRows(result.services);
             barbers = result.barbers;
             showPrices(null);
-            services.selectFirst();
+            if (selected != null) {
+                services.selectMatching(row -> row.id() == selected.id());
+            }
+            filter();
         });
     }
 }

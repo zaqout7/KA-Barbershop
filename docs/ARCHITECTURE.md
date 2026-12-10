@@ -2,7 +2,7 @@
 
 ## Application shape
 
-The application is a single Maven module. `BarbershopApp` starts Swing on the event dispatch thread. `DesktopWindow` owns the sidebar and CardLayout that switches between the eight read-only screens. Shared table, control, dialog, and theme classes live in `com.kabarbershop.desktop`. The database API lives in `com.kabarbershop.database`, with immutable records and enums in `com.kabarbershop.model`.
+The application is a single Maven module. `BarbershopApp` starts Swing on the event dispatch thread. `DesktopWindow` owns the sidebar and CardLayout that switches between the eight screens. Shared table, control, dialog, and theme classes live in `com.kabarbershop.desktop`. The database API lives in `com.kabarbershop.database`, with immutable records and enums in `com.kabarbershop.model`.
 
 `CatalogService` writes customers, barbers, services, and offerings. `SchedulingService` writes slots and appointments. `ReviewService` handles review eligibility and writes. The seven table DAOs expose reads and implement package-private writes used by those services. `ReportingDao` reads schedules, workload, customer history, status counts, completed financial totals, commissions, and ratings. Phase 3 screens use these read APIs from `SwingWorker`. UI updates occur on the event dispatch thread and obsolete responses are ignored after navigation or a connection change.
 
@@ -18,6 +18,8 @@ An appointment occupies its full availability window. Slot start is inclusive an
 
 Appointment price and commission are stored as `BigDecimal` snapshots. Commission uses the offering rate and rounds half up to two decimal places. Reporting uses stored charges and counts only completed appointments as realized revenue. Date ranges operate on the slot's `LocalDateTime` start in the shop's `Asia/Hebron` wall clock, with an exclusive end date. Reports group by the linked catalog records and display their current names.
 
+The booking dialog loads customer, offering, and time-slot choices on workers. The scheduling service previews slots using the same time-window and conflict rules used at commit. Writes recheck the selected slot and quoted charges under the existing writer lock. A new customer and their appointment share one transaction. Appointment changes and other writes use the existing service APIs. After a successful commit the active screen reloads, and opening another screen reads its current data.
+
 Run `scripts/verify-foundation.sh --database` for Maven `clean verify` and the Phase 2 integration suite. The runner creates a disposable PostgreSQL cluster, loads the original schema and seed with `psql`, exercises the JDBC APIs and server recovery, and removes the cluster at exit.
 
 ## Desktop launch
@@ -25,3 +27,5 @@ Run `scripts/verify-foundation.sh --database` for Maven `clean verify` and the P
 Run `mvn clean verify`, then `java -jar target/ka-barbershop-0.1.0-SNAPSHOT.jar` on a machine with an active display. The application JAR uses the runtime dependencies in the adjacent `target/lib/` directory. In the cloud workspace, prefix these commands with `scripts/setup-cloud.sh` to use the verified toolchain. The desktop can start disconnected and connect through the session settings dialog or the database environment variables.
 
 Run `scripts/verify-foundation.sh --desktop` to build, start native PostgreSQL with the original seed, launch the desktop under Xvfb, and exercise the read workflows. The runner writes real window captures under `target/desktop-screenshots/`.
+
+Run `scripts/verify-foundation.sh --business` to extend that run with management workflows, actual committed writes, and a separate application process that reads the same database. Both modes use a disposable cluster.

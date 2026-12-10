@@ -5,12 +5,15 @@ import com.kabarbershop.model.AppointmentStatus;
 import com.kabarbershop.model.Availability;
 import com.kabarbershop.model.BarberService;
 import com.kabarbershop.model.BookingChannel;
+import com.kabarbershop.model.DateRange;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class SchedulingService {
     private final Database database;
@@ -62,19 +65,62 @@ public final class SchedulingService {
         });
     }
 
+    public record Quote(BigDecimal price, BigDecimal commission) {}
+
+    public static Quote quote(BarberService offering) {
+        BigDecimal price = CatalogService.validatePrice(offering.price());
+        BigDecimal rate = CatalogService.validateCommissionRate(offering.commissionRate());
+        return new Quote(price, price.multiply(rate).movePointLeft(2).setScale(2, RoundingMode.HALF_UP));
+    }
+
     public Appointment book(int customerId, int offeringId, int availabilityId, BookingChannel channel) {
+        return book(customerId, offeringId, availabilityId, channel, null);
+    }
+
+    public Appointment book(int customerId, int offeringId, int availabilityId, BookingChannel channel, Quote accepted) {
+        return database.write(connection -> {
+            customers.require(connection, customerId);
+            return book(connection, customerId, offeringId, availabilityId, channel, accepted);
+        });
+    }
+
+    public Appointment bookNewCustomer(String firstName, String lastName, String phone, int offeringId,
+                                       int availabilityId, BookingChannel channel, Quote accepted) {
+        return database.write(connection -> {
+            var customer = CatalogService.insertCustomer(connection, customers, firstName, lastName, phone);
+            return book(connection, customer.id(), offeringId, availabilityId, channel, accepted);
+        });
+    }
+
+    private Appointment book(Connection connection, int customerId, int offeringId, int availabilityId,
+                             BookingChannel channel, Quote accepted) throws SQLException {
         if (channel == null) {
             throw new BusinessException("Choose a booking channel.");
         }
-        return database.write(connection -> {
-            customers.require(connection, customerId);
+        BarberService offering = offerings.require(connection, offeringId);
+        Availability slot = availability.require(connection, availabilityId);
+        validateBooking(connection, customerId, offering, slot, null);
+        Quote current = quote(offering);
+        if (accepted != null && (current.price().compareTo(accepted.price()) != 0
+                || current.commission().compareTo(accepted.commission()) != 0)) {
+            throw new BusinessException("Pricing changed. Refresh the choices and review the current price.");
+        }
+        return appointments.insert(connection, customerId, offeringId, availabilityId, channel,
+                current.price(), current.commission());
+    }
+
+    public List<Availability> compatibleSlots(int offeringId, Integer customerId, Integer appointmentId) {
+        return database.read(connection -> {
             BarberService offering = offerings.require(connection, offeringId);
-            Availability slot = availability.require(connection, availabilityId);
-            validateBooking(connection, customerId, offering, slot, null);
-            BigDecimal price = CatalogService.validatePrice(offering.price());
-            BigDecimal rate = CatalogService.validateCommissionRate(offering.commissionRate());
-            BigDecimal commission = price.multiply(rate).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
-            return appointments.insert(connection, customerId, offeringId, availabilityId, channel, price, commission);
+            int minutes = services.require(connection, offering.serviceId()).durationMinutes();
+            List<Availability> result = new ArrayList<>();
+            for (Availability slot : availability.byBarber(connection, offering.barberId(), DateRange.allTime(), false)) {
+                if (Duration.between(slot.start(), slot.end()).compareTo(Duration.ofMinutes(minutes)) >= 0
+                        && !appointments.conflicts(connection, customerId, slot, appointmentId)) {
+                    result.add(slot);
+                }
+            }
+            return List.copyOf(result);
         });
     }
 

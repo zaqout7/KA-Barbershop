@@ -25,7 +25,14 @@ final class CustomersScreen extends Screen {
 
     CustomersScreen(DesktopWindow window) {
         super(window);
-        addControls(Controls.toolbar(Controls.field("Search", search)));
+        addControls(Controls.toolbar(
+                Theme.button("Add customer", null, true, () -> CatalogDialogs.customer(window, null)),
+                FormActions.selection("Edit customer", directory, row -> true, row -> CatalogDialogs.customer(window, row)),
+                FormActions.selection("Delete customer", directory, row -> true, row ->
+                        EditDialog.confirm(window, "Delete customer", "Delete " + name(row)
+                                + "? Customers with appointment history are protected.", "Delete customer",
+                                () -> data.catalog.deleteCustomer(row.id()))),
+                Controls.field("Search", search)));
         directory.setEmptyMessage("No customers match the search.");
         history.setEmptyMessage("Select a customer to view their appointments.");
         directory.onSelection(this::showHistory);
@@ -72,9 +79,13 @@ final class CustomersScreen extends Screen {
     }
 
     @Override void refresh() {
+        var selected = directory.selected();
         load(data.customers::list, rows -> {
             directory.setRows(rows);
             showHistory(null);
+            if (selected != null) {
+                directory.selectMatching(row -> row.id() == selected.id());
+            }
             filter();
         });
     }

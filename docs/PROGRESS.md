@@ -60,3 +60,14 @@ Treat `work/` and `target/` as local build output. They can be added to the chec
 - The Phase 2 PostgreSQL regression suite and the default Swing smoke check passed. Compared all seven academic files and 52 installed skill files byte-for-byte with their Git baselines. The upstream skill data validator also passed.
 
 Visual verification used Linux/Xvfb with Carlito. Segoe UI is selected when available and Windows visuals were outside this verification. Phase 3 uses read-only workflows with in-memory table filtering and all-time views, which are suitable for the academic dataset. High-volume histories would benefit from pagination.
+
+# Phase 4 progress
+
+- Confirmed PR #4 was merged and created `rebuild/04-business-features` from `main` at `edc41f90482928dd8776efa940d24c1ca9c0b2d9`. Reused the Phase 3 workspace and its installed skills. UI/UX Pro Max guided inline feedback and repeat-submit prevention, with Swing UI Design, JDBC Integrity, Persistent Planning, and Token Efficiency applied throughout the work.
+- Implemented customer, barber, service, assignment, availability, and review management. Added booking for existing and new customers, rescheduling, terminal appointment actions, and Overview shortcuts. Reads and writes use the existing JDBC APIs and service-layer transaction rules.
+- Maven `clean verify`, the Phase 2 database suite, the desktop regression, and the Phase 4 `--business` run passed. The business run exercised foreign-key deletion protection, duplicate phone and assignment rejection, availability overlap validation, concurrent booking conflict, rollback of a new customer on conflict, repeat submission protection, historical charges, all terminal states, review eligibility, outage recovery, and persistence in a new JVM.
+- Verified the original seed expectations of 41 rows, eight appointments, five completed, one upcoming, one canceled, and one not attended. The seed returned ILS 113.00 revenue, ILS 49.20 in commissions, and ILS 63.80 net. After the test completed another booking, the new report total was ILS 90.80 net after restart.
+- Inspected live Xvfb captures of all eight screens and the functional dialogs, including both booking modes, rescheduling, availability, assignment, pricing, customer deletion, and review. Blank settings fields were captured before authentication. [Screenshot index](screenshots/phase-4/README.md)
+- Compared all seven original academic files and all 52 installed skill files byte-for-byte with their Git baselines. The UI/UX Pro Max data validator passed. The PostgreSQL server was 17.12, pgJDBC was 42.7.15, and the reused toolchain was Java 21 and Maven 3.9.12.
+
+Visual checks used Linux/Xvfb. All-time views remain unpaginated, and slot selection includes historical availability under the existing shop-time policy. The service revalidates a slot at commit because choices can change after the form loads.
