@@ -24,7 +24,7 @@ Run `scripts/verify-foundation.sh --database` for Maven `clean verify` and the P
 
 ## Desktop launch
 
-Run `mvn clean verify`, then `java -jar target/ka-barbershop-0.1.0-SNAPSHOT.jar` on a machine with an active display. The application JAR uses the runtime dependencies in the adjacent `target/lib/` directory. In the cloud workspace, prefix these commands with `scripts/setup-cloud.sh` to use the verified toolchain. The desktop can start disconnected and connect through the session settings dialog or the database environment variables.
+Run `mvn clean verify`, then `java -jar target/KA-Barbershop.jar` on a machine with an active display. The standalone JAR includes pgJDBC, its Java service registration, and the license files. The Windows launcher and packaging steps are described in the [release guide](RELEASE.md). In the cloud workspace, prefix these commands with `scripts/setup-cloud.sh` to use the verified toolchain. The desktop can start disconnected and connect through the session settings dialog or the database environment variables.
 
 Run `scripts/verify-foundation.sh --desktop` to build, start native PostgreSQL with the original seed, launch the desktop under Xvfb, and exercise the read workflows. The runner writes real window captures under `target/desktop-screenshots/`.
 

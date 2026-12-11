@@ -34,3 +34,8 @@ The partial unique index on `appointment(availability_id)` applies to `upcoming`
 - IDs are allocated under a table write lock from the current maximum. This preserves the original schema and prevents duplicate allocation during concurrent inserts. Deleting the highest ID may allow its reuse, so the ID is unsuitable as a permanent external reference after deletion.
 - Rescheduling changes the current slot without keeping a separate reschedule log. Terminal appointments remain in the current slot, and deleting them deliberately follows the original review cascade. Availability edits cannot move stored appointment history.
 - Reports use slot start as the business date. Shop time is stored as local wall-clock values, so the original schema has no offset or daylight-saving disambiguation. Financial reports aggregate booked snapshots and use current catalog names for display.
+
+## Phase 6 packaging
+
+- The standalone JAR preserves `META-INF/services/java.sql.Driver` for JDBC auto-discovery, pgJDBC's multi-release entries, and both dependency licenses. The ZIP also includes both upstream license texts. The Maven Shade plugin writes the one executable manifest for the combined archive.
+- The launcher resolves its files from its own directory and checks Java 21 or later. Database settings are still entered through the app or read from its environment. The distribution leaves Java and PostgreSQL installation to the operator.
