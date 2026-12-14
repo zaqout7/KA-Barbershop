@@ -53,17 +53,17 @@ public final class DatabaseStartupIntegration {
             check(!Files.readString(propertiesFile).contains(password), "No plaintext password on disk");
             check(WINDOWS == properties.containsKey("password.dpapi"), "DPAPI credential saved only on Windows");
             child(jar, working, "connected", url, user, password, WINDOWS ? null : password);
-            Path output = Files.createDirectories(installation.resolve("target/classes"));
+            Path classDirectory = Files.createDirectories(installation.resolve("target/classes"));
             Path compiled = builtJar.getParent().resolve("classes");
             try (var files = Files.walk(compiled)) {
                 for (Path source : files.toList()) {
-                    Path copy = output.resolve(compiled.relativize(source));
+                    Path copy = classDirectory.resolve(compiled.relativize(source));
                     if (Files.isDirectory(source)) Files.createDirectories(copy);
                     else Files.copy(source, copy);
                 }
             }
             // Simulate a v1.0.1 saved profile at the original compiled-classes location.
-            Files.move(propertiesFile, output.resolve(LocalDatabaseConfig.FILE_NAME));
+            Files.move(propertiesFile, classDirectory.resolve(LocalDatabaseConfig.FILE_NAME));
             child(jar, working, "ide", url, user, password, WINDOWS ? null : password);
             check(Files.exists(propertiesFile), "Migrated legacy classes profile");
             child(jar, working, "ide", url, user, password, WINDOWS ? null : password);
@@ -76,7 +76,7 @@ public final class DatabaseStartupIntegration {
             clean.add("clean");
             check(new ProcessBuilder(clean).directory(installation.toFile()).inheritIO().start().waitFor() == 0,
                     "Real Maven clean");
-            check(!Files.exists(output) && Files.exists(propertiesFile), "Maven clean preserved the profile");
+            check(!Files.exists(classDirectory) && Files.exists(propertiesFile), "Maven clean preserved the profile");
             installation = Files.move(installation, scratch.resolve("Moved project"));
             jar = installation.resolve("KA-Barbershop.jar");
             child(jar, working, "connected", url, user, password, WINDOWS ? null : password);
