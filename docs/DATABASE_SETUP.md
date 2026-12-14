@@ -4,7 +4,7 @@ Version 1.0.3 creates its local PostgreSQL database automatically on the first l
 
 The application data folder is `%LOCALAPPDATA%\KA-Barbershop\managed-postgres` on Windows and `$XDG_CONFIG_HOME/KA-Barbershop/managed-postgres` or `~/.config/KA-Barbershop/managed-postgres` on Linux. The original DDL and seed are applied in one transaction. Keep this folder when moving or rebuilding the project.
 
-Existing saved or environment connections take precedence to keep previously entered data accessible. The following manual steps apply to external PostgreSQL deployments and academic inspection. The managed local installation starts without them.
+Existing saved or environment connections take precedence to keep previously entered data accessible. Press **Ctrl+,** to open advanced database settings for an external connection. The following manual steps apply to external PostgreSQL deployments and academic inspection. The managed local installation starts without them.
 
 
 Initialize a new, empty database for KA-Barbershop. The setup scripts create the original schema and insert the academic sample records. Choose a fresh database name for each demonstration so the original sample database stays intact.
