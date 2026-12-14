@@ -108,8 +108,8 @@ final class QualityDesktop {
             throw new AssertionError("Timestamp fixture unavailable");
         });
         ui.showDialog("Edit availability", "Edit availability");
-        check(edt(() -> ((JTextComponent) named(dialog("Edit availability"), "Starts")).getText()
-                .equals("2027-03-15 09:01:13.123456")), "Editor preserves seconds and microseconds");
+        check(edt(() -> ((JTextComponent) named(dialog("Edit availability"), "Starts date")).getText().equals("2027-03-15")
+                && ((JTextComponent) named(dialog("Edit availability"), "Starts time")).getText().equals("09:01:13.123456")), "Editor preserves seconds and microseconds");
         ui.dialogButton("Edit availability", "Save");
         await("Availability editor saved", () -> dialog("Edit availability") == null);
         check(new ShopData(new Database()).availability.find(slot.id()).orElseThrow().start().equals(precise),

@@ -59,3 +59,7 @@ Windows uses `%LOCALAPPDATA%\KA-Barbershop\database.properties` across JAR and c
 ## v1.0.3 — Managed local PostgreSQL
 
 The Windows offline package includes Java and PostgreSQL. First launch initializes a dedicated local database with the original SQL. [Installation](INSTALLATION.md)
+
+## v1.0.4 phase 1 — Calendar and availability
+
+Appointments adds a day calendar with weekly navigation and database-backed barber columns. Availability adds date and time spinners and atomic batch creation after a preview.

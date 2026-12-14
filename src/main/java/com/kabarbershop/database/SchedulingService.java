@@ -3,6 +3,7 @@ package com.kabarbershop.database;
 import com.kabarbershop.model.Appointment;
 import com.kabarbershop.model.AppointmentStatus;
 import com.kabarbershop.model.Availability;
+import com.kabarbershop.model.Barber;
 import com.kabarbershop.model.BarberService;
 import com.kabarbershop.model.BookingChannel;
 import java.math.BigDecimal;
@@ -11,6 +12,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 public final class SchedulingService {
@@ -41,10 +43,38 @@ public final class SchedulingService {
         });
     }
 
+    public record Window(LocalDateTime start, LocalDateTime end) {}
+
+    public List<Availability> createAvailabilityBatch(Barber barber, List<Window> windows) {
+        List<Window> batch = List.copyOf(windows);
+        if (batch.isEmpty()) throw new BusinessException("Add at least one slot.");
+        return database.write(connection -> {
+            if (!barbers.require(connection, barber.id()).equals(barber)) {
+                throw new BusinessException("This barber changed. Reopen the form and review the selected barber.");
+            }
+            List<Availability> result = new ArrayList<>(batch.size());
+            for (Window window : batch) {
+                validateWindow(window.start(), window.end());
+                rejectOverlappingWindow(connection, barber.id(), window.start(), window.end(), null);
+                result.add(availability.insert(connection, barber.id(), window.start(), window.end()));
+            }
+            return List.copyOf(result);
+        });
+    }
+
     public Availability updateAvailability(int id, LocalDateTime start, LocalDateTime end) {
+        return updateAvailability(id, null, start, end);
+    }
+
+    public Availability updateAvailability(Availability shown, LocalDateTime start, LocalDateTime end) {
+        return updateAvailability(shown.id(), shown, start, end);
+    }
+
+    private Availability updateAvailability(int id, Availability shown, LocalDateTime start, LocalDateTime end) {
         validateWindow(start, end);
         return database.write(connection -> {
             Availability existing = availability.require(connection, id);
+            requireUnchangedSlot(shown, existing);
             if (existing.start().equals(start) && existing.end().equals(end)) {
                 return existing;
             }
@@ -57,7 +87,19 @@ public final class SchedulingService {
     }
 
     public void deleteAvailability(int id) {
+        deleteAvailability(id, null);
+    }
+
+    public void deleteAvailability(Availability shown) {
+        deleteAvailability(shown.id(), shown);
+    }
+
+    private void deleteAvailability(int id, Availability shown) {
         database.write(connection -> {
+            if (shown != null) requireUnchangedSlot(shown, availability.require(connection, id));
+            if (availability.hasAppointments(connection, id)) {
+                throw new BusinessException("This slot has appointment history and cannot be deleted.");
+            }
             availability.delete(connection, id);
             return null;
         });

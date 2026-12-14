@@ -22,6 +22,7 @@ final class BookingDialog {
     private record Directory(List<Customer> customers, List<Barber> barbers) {}
 
     private final DesktopWindow window;
+    private final Availability requestedSlot;
     private final EditDialog form;
     private final JComboBox<EditDialog.Option<CustomerMode>> mode;
     private final JComboBox<EditDialog.Option<Customer>> customers;
@@ -36,9 +37,15 @@ final class BookingDialog {
     private final JLabel charges = Theme.text("Choose a service to see charges.");
     private long serviceRequest;
     private long slotRequest;
+    private boolean slotsReady;
 
     BookingDialog(DesktopWindow window) {
+        this(window, null);
+    }
+
+    BookingDialog(DesktopWindow window, Availability requestedSlot) {
         this.window = window;
+        this.requestedSlot = requestedSlot;
         form = new EditDialog(window, "New appointment", "Confirm booking");
         mode = form.choice("Customer type", List.of(CustomerMode.values()), value -> value.label, null);
         customers = form.choice("Customer", List.<Customer>of(), BookingDialog::customerName, "Choose an existing customer");
@@ -63,13 +70,23 @@ final class BookingDialog {
         services.addActionListener(event -> loadSlots());
         slots.addActionListener(event -> validate());
         customerMode();
-        form.hint("Review the selected slot and charges before confirming.");
+        form.hint(requestedSlot != null && requestedSlot.start().isBefore(window.shopNow())
+                ? "Include historical slots to book the selected past interval."
+                : "Review the selected slot and charges before confirming.");
     }
 
     void open() {
         form.fetch(() -> new Directory(window.data.customers.list(), window.data.barbers.list()), directory -> {
             EditDialog.choices(customers, directory.customers, BookingDialog::customerName, "Choose an existing customer");
             EditDialog.choices(barbers, directory.barbers, ShopData::barberName, "Choose a barber");
+            if (requestedSlot != null) {
+                for (int index = 1; index < barbers.getItemCount(); index++) {
+                    if (barbers.getItemAt(index).item().id() == requestedSlot.barberId()) {
+                        barbers.setSelectedIndex(index);
+                        break;
+                    }
+                }
+            }
         });
         form.open(this::booking);
     }
@@ -108,7 +125,9 @@ final class BookingDialog {
             if (current == serviceRequest) {
                 EditDialog.choices(services, rows, Offering::serviceName,
                         rows.isEmpty() ? "No services assigned" : "Choose a service");
-                if (previous != null) {
+                if (previous == null && requestedSlot != null && rows.size() == 1) {
+                    services.setSelectedIndex(1);
+                } else if (previous != null) {
                     for (int i = 1; i < services.getItemCount(); i++) {
                         if (services.getItemAt(i).item().pricing().id() == previous.pricing().id()) {
                             services.setSelectedIndex(i);
@@ -123,11 +142,15 @@ final class BookingDialog {
 
     private void loadSlots() {
         long current = ++slotRequest;
+        slotsReady = false;
         Offering offering = EditDialog.selected(services);
         Customer customer = EditDialog.selected(customers);
         boolean existing = EditDialog.selected(mode) == CustomerMode.EXISTING;
-        EditDialog.choices(slots, List.of(), BookingDialog::slot, "Choose a time slot");
-        validate();
+        boolean requestedBarber = requestedSlot != null && EditDialog.selected(barbers) != null
+                && EditDialog.selected(barbers).id() == requestedSlot.barberId();
+        EditDialog.choices(slots, requestedBarber ? List.of(requestedSlot) : List.of(),
+                BookingDialog::slot, requestedBarber ? null : "Choose a time slot");
+        form.valid(false);
         if (offering == null) {
             charges.setText("Choose a service to see charges.");
             return;
@@ -143,13 +166,18 @@ final class BookingDialog {
             if (current == slotRequest) {
                 EditDialog.choices(slots, rows, BookingDialog::slot,
                         rows.isEmpty() ? (notBefore == null ? "No compatible slots" : "No current or future slots") : "Choose a time slot");
+                slotsReady = true;
+                if (requestedSlot != null) {
+                    int index = rows.indexOf(requestedSlot);
+                    if (index >= 0) slots.setSelectedIndex(index + 1);
+                }
                 validate();
             }
         });
     }
 
     private void validate() {
-        form.valid(EditDialog.selected(slots) != null);
+        form.valid(slotsReady && EditDialog.selected(slots) != null);
     }
 
     private Runnable booking() {

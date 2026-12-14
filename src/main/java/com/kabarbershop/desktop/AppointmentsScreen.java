@@ -33,6 +33,9 @@ final class AppointmentsScreen extends Screen {
             money("Price", 88, row -> row.appointment().price()),
             money("Commission", 100, row -> row.appointment().commissionAmount()));
     private final JButton details;
+    private final AppointmentCalendar calendar;
+    private final javax.swing.JPanel listControls;
+    private boolean calendarSelected;
 
     AppointmentsScreen(DesktopWindow window) {
         super(window);
@@ -66,8 +69,29 @@ final class AppointmentsScreen extends Screen {
                         status(row, AppointmentStatus.NOT_ATTENDED, "Mark not attended"))));
         filters.add(Controls.toolbar(Controls.field("Search", search), Controls.field("Status", status), details));
         filters.add(dates.toolbar(this::error, this::refresh));
-        addControls(filters);
-        body.add(table, BorderLayout.CENTER);
+        listControls = filters;
+        calendar = new AppointmentCalendar(this);
+        showView(false);
+    }
+
+    private void showView(boolean showCalendar) {
+        calendarSelected = showCalendar;
+        error("");
+        var choices = Theme.clear(new BorderLayout(0, 6));
+        choices.add(Controls.toolbar(Theme.button("List", null, !showCalendar, () -> switchView(false)),
+                Theme.button("Calendar", null, showCalendar, () -> switchView(true))), BorderLayout.NORTH);
+        if (!showCalendar) choices.add(listControls, BorderLayout.CENTER);
+        addControls(choices);
+        body.remove(showCalendar ? table : calendar);
+        body.add(showCalendar ? calendar : table, BorderLayout.CENTER);
+        body.revalidate();
+        body.repaint();
+    }
+
+    private void switchView(boolean showCalendar) {
+        if (calendarSelected == showCalendar) return;
+        showView(showCalendar);
+        refresh();
     }
 
     private static boolean upcoming(ScheduleEntry row) {
@@ -90,6 +114,10 @@ final class AppointmentsScreen extends Screen {
 
     @Override
     void refresh() {
+        if (calendarSelected) {
+            calendar.refresh();
+            return;
+        }
         DateRange range = dates.active();
         load(() -> ShopData.latest(data.reports.schedule(range)), rows -> {
             table.setRows(rows);

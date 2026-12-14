@@ -2,6 +2,8 @@ package com.kabarbershop.database;
 
 import com.kabarbershop.model.Appointment;
 import com.kabarbershop.model.AppointmentStatus;
+import com.kabarbershop.model.Availability;
+import com.kabarbershop.model.Barber;
 import com.kabarbershop.model.DateRange;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -42,6 +44,35 @@ public final class ReportingDao {
 
     public record ScheduleEntry(Appointment appointment, int barberId, String customer, String barber, String service,
                                 LocalDateTime start, LocalDateTime end) {}
+
+    public record CalendarSlot(Barber barber, boolean hasServices, Availability availability, ScheduleEntry booking) {}
+
+    /** One snapshot includes empty barber columns and every window intersecting the selected day. */
+    public List<CalendarSlot> calendar(LocalDate day) {
+        return database.read(connection -> JdbcDao.query(connection, row -> {
+            Barber barber = new Barber(row.getInt("barber_id"), row.getString("fname"),
+                    row.getString("lname"), row.getString("phonenumber"));
+            Integer slotId = row.getObject("slot_id", Integer.class);
+            Availability slot = slotId == null ? null : new Availability(slotId, barber.id(),
+                    row.getObject("starttime", LocalDateTime.class), row.getObject("endtime", LocalDateTime.class));
+            ScheduleEntry booking = row.getObject("appointment_id") == null ? null : mapSchedule(row);
+            return new CalendarSlot(barber, row.getBoolean("has_services"), slot, booking);
+        }, """
+                SELECT b.*, av.availability_id AS slot_id, av.starttime, av.endtime, a.*,
+                       EXISTS (SELECT 1 FROM barber_service offering WHERE offering.barber_id = b.barber_id) AS has_services,
+                       c.fname || ' ' || c.lname AS customer_name, b.fname || ' ' || b.lname AS barber_name,
+                       s.servicename
+                FROM barber b
+                LEFT JOIN availability av ON av.barber_id = b.barber_id
+                    AND av.starttime < ? AND av.endtime > ?
+                LEFT JOIN appointment a ON a.availability_id = av.availability_id
+                    AND a.status IN ('upcoming', 'completed')
+                LEFT JOIN customer c ON c.customer_id = a.customer_id
+                LEFT JOIN barber_service bs ON bs.barber_service_id = a.barber_service_id
+                LEFT JOIN service s ON s.service_id = bs.service_id
+                ORDER BY b.lname, b.fname, b.barber_id, av.starttime, av.availability_id
+                """, day.plusDays(1).atStartOfDay(), day.atStartOfDay()));
+    }
 
     public record BarberWorkload(int barberId, String barber, long total, long upcoming, long completed,
                                  long canceled, long notAttended) {}

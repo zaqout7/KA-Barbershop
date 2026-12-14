@@ -44,3 +44,7 @@ The partial unique index on `appointment(availability_id)` applies to `upcoming`
 
 - The current properties file lives in the per-user KA-Barbershop folder. The app checks the older JAR or compiled-class location during migration. Windows DPAPI binds its encrypted password to the user's Windows profile. On Linux and macOS, the app writes only the URL, username, and startup preference.
 - A private profile and its temporary replacement files are ignored by Git. Release packaging explicitly lists the example template and leaves private profiles out.
+
+## Calendar intervals
+
+The calendar selects rows that intersect one shop day, including windows that start before midnight. It clips their presentation to the visible date and gives scheduling operations the original timestamps. Upcoming and completed appointments occupy the full linked slot. Canceled and not-attended appointments remain in the list and release their slots. Barber and availability deletion check appointment history within the existing write transaction.

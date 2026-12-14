@@ -53,7 +53,7 @@ final class AvailabilityScreen extends Screen {
                 FormActions.selection("Delete availability", slots, row -> true, row ->
                         EditDialog.confirm(window, "Delete availability", "Delete this window for "
                                 + row.barberName() + "? Windows referenced by appointment history are protected.",
-                                "Delete availability", () -> data.scheduler.deleteAvailability(row.availability.id())))),
+                                "Delete availability", () -> data.scheduler.deleteAvailability(row.availability)))),
                 dates.toolbar(this::error, this::refresh, Controls.field("Barber", barber))));
         slots.setEmptyMessage("No availability windows match this selection.");
         body.add(slots, BorderLayout.CENTER);
