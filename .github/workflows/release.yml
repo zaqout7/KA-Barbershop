@@ -1,4 +1,4 @@
-name: Publish KA-Barbershop v1.0.0
+name: Publish KA-Barbershop v1.0.1
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ka-barbershop-v1.0.0
+  group: ka-barbershop-v1.0.1
   cancel-in-progress: false
 
 jobs:
@@ -56,7 +56,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          tag=v1.0.0
+          tag=v1.0.1
           tag_ref="refs/tags/$tag"
           existing_sha=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" |
             jq --arg tag_ref "$tag_ref" -r '.[] | select(.ref == $tag_ref) | .object.sha')
@@ -67,5 +67,5 @@ jobs:
             exit 1
           fi
           gh release create "$tag" KA-Barbershop.jar KA-Barbershop-Windows.zip SHA256SUMS.txt \
-            --verify-tag --title 'KA-Barbershop v1.0.0' \
-            --notes 'Standalone Java 21 Swing application and Windows ZIP. Extract the ZIP and open INSTALLATION.md. Java and PostgreSQL are separate prerequisites.'
+            --verify-tag --title 'KA-Barbershop v1.0.1' \
+            --notes 'Standalone Java 21 Swing application and Windows ZIP. Extract the ZIP and open INSTALLATION.md. Includes optional local connection settings and Windows DPAPI password protection. Java and PostgreSQL are separate prerequisites.'

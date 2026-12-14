@@ -41,6 +41,7 @@ abstract class Screen extends JPanel {
         JPanel message = Theme.clear(new BorderLayout(0, 10));
         message.setBorder(Theme.inset(22, 22, 22, 22));
         messageText.setFont(Theme.font(14, Font.PLAIN));
+        messageText.setName("Workspace feedback");
         messageText.setForeground(Theme.MUTED);
         messageText.setEditable(false);
         messageText.setOpaque(false);

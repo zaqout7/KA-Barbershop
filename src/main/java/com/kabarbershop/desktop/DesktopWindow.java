@@ -3,6 +3,7 @@ package com.kabarbershop.desktop;
 import com.kabarbershop.database.Database;
 import com.kabarbershop.database.DatabaseException;
 import com.kabarbershop.database.DatabaseSettings;
+import com.kabarbershop.database.LocalDatabaseConfig;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -45,6 +46,7 @@ public final class DesktopWindow extends JFrame {
     }
 
     private final Database database;
+    private final LocalDatabaseConfig localConfig = LocalDatabaseConfig.besideApplication();
     private final java.time.Clock clock;
     private final JLabel saved = Theme.muted("");
     final ShopData data;
@@ -58,6 +60,8 @@ public final class DesktopWindow extends JFrame {
     private Route route = Route.OVERVIEW;
     private boolean connected;
     private boolean checking;
+    private boolean openingSettings;
+    private boolean useStartupPreferences;
     private long request;
     private long connectionRequest;
     private String disconnected = "Connect to PostgreSQL to view shop records.";
@@ -67,12 +71,17 @@ public final class DesktopWindow extends JFrame {
     }
 
     static void open(java.time.Clock clock) {
-        open(clock, new Database());
+        open(clock, new Database(), true);
     }
 
     static void open(java.time.Clock clock, Database database) {
+        open(clock, database, false);
+    }
+
+    private static void open(java.time.Clock clock, Database database, boolean useStartupPreferences) {
         Theme.install();
         DesktopWindow window = new DesktopWindow(database, clock);
+        window.useStartupPreferences = useStartupPreferences;
         window.setVisible(true);
         window.verify();
     }
@@ -224,42 +233,83 @@ public final class DesktopWindow extends JFrame {
     }
 
     private void verify() {
-        switchConnection(() -> database.verify(), false, () -> {}, message -> {});
+        if (!useStartupPreferences) {
+            switchConnection(() -> {
+                database.verify();
+                return null;
+            }, false, ignored -> {}, message -> {});
+            return;
+        }
+        switchConnection(() -> {
+            DatabaseSettings environment = DatabaseSettings.fromEnvironment();
+            DatabaseSettings settings = environment == null ? localConfig.load().forStartup() : environment;
+            Database.verifySettings(settings);
+            return settings;
+        }, false, settings -> {
+            database.useVerifiedSession(settings);
+            useStartupPreferences = false;
+        }, message -> {});
     }
 
     void openSettings() {
-        new SettingsDialog(this).setVisible(true);
+        if (openingSettings) return;
+        openingSettings = true;
+        dialogQuery(localConfig::load, profile -> showSettings(profile, null),
+                message -> showSettings(LocalDatabaseConfig.DEFAULTS, message));
     }
 
-    void saveConnection(DatabaseSettings settings, Runnable success, Consumer<String> failure) {
-        switchConnection(() -> database.connectForSession(settings), true, success, failure);
+    private void showSettings(LocalDatabaseConfig.Profile profile, String message) {
+        try {
+            new SettingsDialog(this, profile, message).setVisible(true);
+        } finally {
+            openingSettings = false;
+        }
+    }
+
+    private record SavedConnection(DatabaseSettings settings, String notice) {}
+
+    void saveConnection(DatabaseSettings entered, LocalDatabaseConfig.Profile profile, boolean remember,
+                        boolean autoConnect, Runnable success, Consumer<String> failure) {
+        switchConnection(() -> {
+            DatabaseSettings settings = profile.withRememberedPassword(entered);
+            Database.verifySettings(settings);
+            try {
+                return new SavedConnection(settings, localConfig.save(settings, remember, autoConnect));
+            } catch (DatabaseException error) {
+                return new SavedConnection(settings, "Connected. " + error.getMessage());
+            }
+        }, true, result -> {
+            database.useVerifiedSession(result.settings());
+            useStartupPreferences = false;
+            saved.setText(result.notice());
+            success.run();
+        }, failure);
     }
 
     void useEnvironment(Runnable success, Consumer<String> failure) {
+        useStartupPreferences = false;
         switchConnection(() -> {
             database.clearSessionSettings();
             database.verify();
-        }, false, success, failure);
+            return null;
+        }, false, ignored -> success.run(), failure);
     }
 
-    private void switchConnection(Runnable check, boolean keepOnFailure, Runnable success, Consumer<String> failure) {
+    private <T> void switchConnection(Supplier<T> check, boolean keepOnFailure, Consumer<T> success, Consumer<String> failure) {
         long current = ++connectionRequest;
         request++;
         checking = true;
         saved.setText("");
         status.setText("Checking connection");
         showCurrent();
-        run(() -> {
-            check.run();
-            return null;
-        }, ignored -> {
+        run(check, result -> {
             if (current != connectionRequest) {
                 return;
             }
             checking = false;
             connected = true;
             status.setText("Connected to PostgreSQL");
-            success.run();
+            success.accept(result);
             showCurrent();
         }, problem -> {
             if (current != connectionRequest) {

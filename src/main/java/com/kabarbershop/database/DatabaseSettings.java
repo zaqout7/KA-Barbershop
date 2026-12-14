@@ -35,10 +35,10 @@ public record DatabaseSettings(String url, String username, String password) {
         return false;
     }
 
-    static DatabaseSettings fromEnvironment() {
+    public static DatabaseSettings fromEnvironment() {
         String url = System.getenv("KA_DB_URL");
         String username = System.getenv("KA_DB_USER");
-        if (url == null && username == null && System.getenv("KA_DB_PASSWORD") == null) {
+        if (url == null && username == null) {
             return null;
         }
         return new DatabaseSettings(url, username, System.getenv("KA_DB_PASSWORD"));

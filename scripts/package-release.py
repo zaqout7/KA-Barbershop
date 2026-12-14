@@ -53,6 +53,7 @@ def package() -> None:
         'START.bat': launcher.replace(b'\n', b'\r\n'),
         'creatingAndAlter.sql': (ROOT / 'creatingAndAlter.sql').read_bytes(),
         'insertStatments.sql': (ROOT / 'insertStatments.sql').read_bytes(),
+        'database.properties.example': (ROOT / 'database.properties.example').read_bytes(),
         **{
             name: (ROOT / 'docs' / name).read_bytes()
             for name in ['INSTALLATION.md', 'DATABASE_SETUP.md', 'USER_GUIDE.md', 'THIRD_PARTY_NOTICES.md']

@@ -47,3 +47,7 @@ Phase 5 was merged into `main` in [pull request #6](https://github.com/zaqout7/K
 ## Phase 6 — Package and academic delivery
 
 Version 1.0.0 builds a standalone JAR and a Windows ZIP with the original database scripts, launcher, setup guides, and third-party notices. See the [release guide](RELEASE.md) for packaging and the post-merge publication workflow. The [project guide](PROJECT_GUIDE.md), [viva guide](VIVA_GUIDE.md), and [demo guide](DEMO_GUIDE.md) describe the checked-in application and schema.
+
+## v1.0.1 — Local database configuration
+
+The desktop supports optional remembered connection settings and automatic login. On Windows, the saved password is protected with DPAPI. The release includes a sample configuration file. [Database setup](DATABASE_SETUP.md) · [Release guide](RELEASE.md)

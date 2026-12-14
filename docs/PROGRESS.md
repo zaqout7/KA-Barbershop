@@ -86,3 +86,8 @@ Visual checks used Linux/Xvfb. All-time views remain unpaginated, and slot selec
 - Maven builds `KA-Barbershop.jar` with pgJDBC and the driver service registration. The Windows ZIP adds its launcher, the original SQL, readable setup and operating guides, and the embedded dependencies' license texts. Two clean packaging runs with the same inputs produced identical SHA-256 files.
 - Native PostgreSQL, desktop reads, business workflows, extended QA, independent seed SQL, and the packaged smoke check passed with Java 21.0.13.1, Maven 3.9.12, PostgreSQL 17.12, and pgJDBC 42.7.15. The seed figures remain 41 rows and eight appointments, with ILS 113.00 sales, ILS 49.20 commissions, and ILS 63.80 net.
 - The standalone `java -jar` launch opened Swing under Linux/Xvfb from a directory containing only the JAR and from the extracted ZIP. The extracted SQL files match the original Git objects byte-for-byte. Windows visual inspection requires a Windows desktop. See the [release guide](RELEASE.md) for the separate Windows launcher CI and post-merge release workflow.
+
+# v1.0.1 progress
+
+- Added remembered connection settings beside the executable JAR, opt-in startup login, and Windows DPAPI password storage while retaining manual and environment connections.
+- The packaged app passed `scripts/verify-foundation.sh --local-config` against disposable PostgreSQL on Linux. Fresh JVMs tested application-relative settings, automatic login using `KA_DB_PASSWORD`, authentication failure, server unavailability, startup opt-out, and removal of saved settings. The Windows CI runs the same restart test using the DPAPI-protected password.
