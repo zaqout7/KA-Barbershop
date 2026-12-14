@@ -54,31 +54,19 @@ public final class DatabaseStartupIntegration {
             check(WINDOWS == properties.containsKey("password.dpapi"), "DPAPI credential saved only on Windows");
             child(jar, working, "connected", url, user, password, WINDOWS ? null : password);
             Path classDirectory = Files.createDirectories(installation.resolve("target/classes"));
-            Path compiled = builtJar.getParent().resolve("classes");
-            try (var files = Files.walk(compiled)) {
-                for (Path source : files.toList()) {
-                    Path copy = classDirectory.resolve(compiled.relativize(source));
-                    if (Files.isDirectory(source)) Files.createDirectories(copy);
-                    else Files.copy(source, copy);
-                }
-            }
+            copyTree(builtJar.getParent().resolve("classes"), classDirectory);
+            copyTree(Path.of("src/main"), installation.resolve("src/main"));
             // Simulate a v1.0.1 saved profile at the original compiled-classes location.
             Files.move(propertiesFile, classDirectory.resolve(LocalDatabaseConfig.FILE_NAME));
             child(jar, working, "ide", url, user, password, WINDOWS ? null : password);
             check(Files.exists(propertiesFile), "Migrated legacy classes profile");
             child(jar, working, "ide", url, user, password, WINDOWS ? null : password);
             Files.copy(Path.of("pom.xml"), installation.resolve("pom.xml"));
-            var clean = new java.util.ArrayList<String>();
-            if (WINDOWS) clean.addAll(java.util.List.of("cmd.exe", "/d", "/c"));
-            clean.addAll(java.util.List.of(WINDOWS ? "mvn.cmd" : "mvn", "-o", "-q"));
-            if (System.getenv("KA_MAVEN_REPO") != null)
-                clean.add("-Dmaven.repo.local=" + System.getenv("KA_MAVEN_REPO"));
-            clean.add("clean");
-            check(new ProcessBuilder(clean).directory(installation.toFile()).inheritIO().start().waitFor() == 0,
-                    "Real Maven clean");
+            maven(installation, "clean");
             check(!Files.exists(classDirectory) && Files.exists(propertiesFile), "Maven clean preserved the profile");
             installation = Files.move(installation, scratch.resolve("Moved project"));
-            jar = installation.resolve("KA-Barbershop.jar");
+            maven(installation, "package");
+            jar = installation.resolve("target/KA-Barbershop.jar");
             child(jar, working, "connected", url, user, password, WINDOWS ? null : password);
             child(jar, working, "authentication", url, user, password, password + "-invalid");
             int unusedPort;
@@ -101,6 +89,27 @@ public final class DatabaseStartupIntegration {
                 for (var path : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
             }
         }
+    }
+
+    private static void copyTree(Path from, Path to) throws Exception {
+        try (var files = Files.walk(from)) {
+            for (Path source : files.toList()) {
+                Path copy = to.resolve(from.relativize(source));
+                if (Files.isDirectory(source)) Files.createDirectories(copy);
+                else Files.copy(source, copy);
+            }
+        }
+    }
+
+    private static void maven(Path project, String goal) throws Exception {
+        var command = new java.util.ArrayList<String>();
+        if (WINDOWS) command.addAll(java.util.List.of("cmd.exe", "/d", "/c"));
+        command.addAll(java.util.List.of(WINDOWS ? "mvn.cmd" : "mvn", "-o", "-q"));
+        if (System.getenv("KA_MAVEN_REPO") != null)
+            command.add("-Dmaven.repo.local=" + System.getenv("KA_MAVEN_REPO"));
+        command.add(goal);
+        check(new ProcessBuilder(command).directory(project.toFile()).inheritIO().start().waitFor() == 0,
+                "Maven " + goal + " on the isolated project");
     }
 
     private static void child(Path jar, Path cwd, String mode, String url, String user, String password, String startupPassword)

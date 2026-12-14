@@ -311,7 +311,9 @@ public final class DesktopWindow extends JFrame {
             status.setText("Connected to PostgreSQL");
             success.accept(result);
             if (route != Route.OVERVIEW) {
+                String notice = saved.getText();
                 navigate(Route.OVERVIEW);
+                saved.setText(notice);
             } else {
                 showCurrent();
             }
