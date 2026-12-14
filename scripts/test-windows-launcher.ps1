@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('KA Windows Smoke ' + [guid]::NewGuid())
 $distribution = Join-Path $testRoot 'Extracted distribution'
 $process = $null
+$application = $null
 New-Item -ItemType Directory -Path $testRoot | Out-Null
 try {
     Expand-Archive -LiteralPath $Zip -DestinationPath $distribution
@@ -44,6 +45,9 @@ try {
             if (Test-Path (Join-Path $managed 'postgres.log')) {
                 Get-Content (Join-Path $managed 'postgres.log')
             }
+            if (Test-Path (Join-Path $managed 'postgres-server.log')) {
+                Get-Content (Join-Path $managed 'postgres-server.log')
+            }
             throw 'The offline launcher did not start Swing and its own PostgreSQL.'
         }
         Write-Output 'Windows launcher found bundled Java and started Swing and bundled PostgreSQL from the space-containing extraction path.'
@@ -51,6 +55,9 @@ try {
         Pop-Location
     }
 } finally {
+    if ($application -and -not $application.HasExited -and $application.CloseMainWindow()) {
+        $null = $application.WaitForExit(25000)
+    }
     if ($process -and -not $process.HasExited) {
         & taskkill.exe /PID $process.Id /T /F | Out-Null
         $process.WaitForExit()
