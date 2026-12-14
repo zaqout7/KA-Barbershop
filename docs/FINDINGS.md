@@ -42,5 +42,5 @@ The partial unique index on `appointment(availability_id)` applies to `upcoming`
 
 ## Local credential storage
 
-- The properties file sits beside the running JAR. Windows DPAPI binds its encrypted password to the user's Windows profile. On Linux and macOS, the app writes only the URL, username, and startup preference.
+- The current properties file lives in the per-user KA-Barbershop folder. The app checks the older JAR or compiled-class location during migration. Windows DPAPI binds its encrypted password to the user's Windows profile. On Linux and macOS, the app writes only the URL, username, and startup preference.
 - A private profile and its temporary replacement files are ignored by Git. Release packaging explicitly lists the example template and leaves private profiles out.

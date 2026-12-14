@@ -1,6 +1,6 @@
-# Copy to database.properties beside KA-Barbershop.jar to configure this installation.
+# Copy to database.properties in %LOCALAPPDATA%/KA-Barbershop on Windows.
 url=jdbc:postgresql://127.0.0.1:5432/ka_barbershop
 username=postgres
 rememberConnection=true
-autoConnect=false
+autoConnect=true
 # Leave credentials out of this file. Use Database settings to remember a password on Windows.

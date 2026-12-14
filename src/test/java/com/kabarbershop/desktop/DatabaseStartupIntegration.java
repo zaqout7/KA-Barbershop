@@ -39,19 +39,46 @@ public final class DatabaseStartupIntegration {
             var installation = Files.createDirectory(scratch.resolve("Application files"));
             var working = Files.createDirectory(scratch.resolve("Other directory"));
             var jar = Files.copy(builtJar, installation.resolve("KA-Barbershop.jar"));
-            var propertiesFile = installation.resolve(LocalDatabaseConfig.FILE_NAME);
+            var propertiesFile = scratch.resolve("user-data/KA-Barbershop").resolve(LocalDatabaseConfig.FILE_NAME);
             String url = System.getenv("KA_DB_URL");
             String user = System.getenv("KA_DB_USER");
             String password = System.getenv("KA_DB_PASSWORD");
             check(url != null && user != null && password != null && !password.isEmpty(), "Disposable database environment");
             child(jar, working, "remember", url, user, password, null);
             check(Files.exists(propertiesFile) && !Files.exists(working.resolve(LocalDatabaseConfig.FILE_NAME)),
-                    "The settings file is next to the JAR, independent of the working directory");
+                    "The profile is stored under per-user application data");
             var properties = new Properties();
             try (var input = Files.newInputStream(propertiesFile)) { properties.load(input); }
             check("true".equals(properties.getProperty("autoConnect")), "Saved startup preference");
             check(!Files.readString(propertiesFile).contains(password), "No plaintext password on disk");
             check(WINDOWS == properties.containsKey("password.dpapi"), "DPAPI credential saved only on Windows");
+            child(jar, working, "connected", url, user, password, WINDOWS ? null : password);
+            Path output = Files.createDirectories(installation.resolve("target/classes"));
+            Path compiled = builtJar.getParent().resolve("classes");
+            try (var files = Files.walk(compiled)) {
+                for (Path source : files.toList()) {
+                    Path copy = output.resolve(compiled.relativize(source));
+                    if (Files.isDirectory(source)) Files.createDirectories(copy);
+                    else Files.copy(source, copy);
+                }
+            }
+            // Simulate a v1.0.1 saved profile at the original compiled-classes location.
+            Files.move(propertiesFile, output.resolve(LocalDatabaseConfig.FILE_NAME));
+            child(jar, working, "ide", url, user, password, WINDOWS ? null : password);
+            check(Files.exists(propertiesFile), "Migrated legacy classes profile");
+            child(jar, working, "ide", url, user, password, WINDOWS ? null : password);
+            Files.copy(Path.of("pom.xml"), installation.resolve("pom.xml"));
+            var clean = new java.util.ArrayList<String>();
+            if (WINDOWS) clean.addAll(java.util.List.of("cmd.exe", "/d", "/c"));
+            clean.addAll(java.util.List.of(WINDOWS ? "mvn.cmd" : "mvn", "-o", "-q"));
+            if (System.getenv("KA_MAVEN_REPO") != null)
+                clean.add("-Dmaven.repo.local=" + System.getenv("KA_MAVEN_REPO"));
+            clean.add("clean");
+            check(new ProcessBuilder(clean).directory(installation.toFile()).inheritIO().start().waitFor() == 0,
+                    "Real Maven clean");
+            check(!Files.exists(output) && Files.exists(propertiesFile), "Maven clean preserved the profile");
+            installation = Files.move(installation, scratch.resolve("Moved project"));
+            jar = installation.resolve("KA-Barbershop.jar");
             child(jar, working, "connected", url, user, password, WINDOWS ? null : password);
             child(jar, working, "authentication", url, user, password, password + "-invalid");
             int unusedPort;
@@ -63,7 +90,10 @@ public final class DatabaseStartupIntegration {
             try (var output = Files.newOutputStream(propertiesFile)) { properties.store(output, null); }
             child(jar, working, "disabled", url, user, password, password);
             child(jar, working, "forget", url, user, password, null);
-            check(!Files.exists(propertiesFile), "Disabling Remember connection removes saved settings");
+            var forgotten = new Properties();
+            try (var input = Files.newInputStream(propertiesFile)) { forgotten.load(input); }
+            check(forgotten.size() == 2 && forgotten.getProperty("rememberConnection").equals("false"),
+                    "Forgetting removes all credentials and prevents legacy settings from returning");
             System.out.println("PASS packaged startup across fresh JVMs, preferences location, login failure, outage and forget."
                     + (WINDOWS ? " Windows DPAPI persisted and decrypted the PostgreSQL password." : " Linux used the password environment variable."));
         } finally {
@@ -77,9 +107,12 @@ public final class DatabaseStartupIntegration {
             throws Exception {
         Path classes = Path.of(DatabaseStartupIntegration.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         Path java = Path.of(System.getProperty("java.home"), "bin", WINDOWS ? "java.exe" : "java");
-        var builder = new ProcessBuilder(java.toString(), "-cp", classes + File.pathSeparator + jar,
+        String classpath = classes + File.pathSeparator + (mode.equals("ide")
+                ? jar.getParent().resolve("target/classes") + File.pathSeparator : "") + jar;
+        var builder = new ProcessBuilder(java.toString(), "-cp", classpath,
                 DatabaseStartupIntegration.class.getName(), "child", mode).directory(cwd.toFile()).inheritIO();
         var env = builder.environment();
+        env.put(WINDOWS ? "LOCALAPPDATA" : "XDG_CONFIG_HOME", cwd.getParent().resolve("user-data").toString());
         env.remove("KA_DB_URL");
         env.remove("KA_DB_USER");
         env.remove("KA_DB_PASSWORD");
@@ -100,6 +133,9 @@ public final class DatabaseStartupIntegration {
     private static void verifyWindow(String mode) throws Exception {
         BarbershopApp.main(new String[0]);
         await("Application window", () -> frame() != null);
+        check(edt(() -> dialog(DIALOG) == null), "Settings opens only on request");
+        if (mode.equals("ide")) check(Files.isDirectory(Path.of(BarbershopApp.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI())), "IDE restart uses compiled classes");
         var ui = new DesktopIntegration(edt(DesktopIntegration::frame), Path.of("."));
         if (mode.equals("remember") || mode.equals("forget")) {
             await("Ready for manual settings", () -> hasLabel(ui.frame, "Database disconnected"));
@@ -112,8 +148,9 @@ public final class DatabaseStartupIntegration {
                 var remember = (JCheckBox) named(form, "Remember connection");
                 var autoConnect = (JCheckBox) named(form, "Automatically connect on startup");
                 boolean enable = mode.equals("remember");
+                if (enable) check(remember.isSelected(), "Remember enabled at initial setup");
                 if (remember.isSelected() != enable) remember.doClick(0);
-                if (enable) autoConnect.doClick(0);
+                if (enable) check(autoConnect.isSelected(), "Auto-connect enabled at initial setup");
                 else check(!autoConnect.isEnabled(), "Startup option follows Remember connection");
                 return null;
             });

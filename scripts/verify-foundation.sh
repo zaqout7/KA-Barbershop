@@ -29,6 +29,7 @@ cleanup() {
     rm -rf -- "$scratch"
 }
 trap cleanup EXIT
+export XDG_CONFIG_HOME="$scratch/user-config"
 
 port=$(python3 - <<'PY'
 import socket

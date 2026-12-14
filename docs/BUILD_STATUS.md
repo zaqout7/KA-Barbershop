@@ -51,3 +51,7 @@ Version 1.0.0 builds a standalone JAR and a Windows ZIP with the original databa
 ## v1.0.1 — Local database configuration
 
 The desktop supports optional remembered connection settings and automatic login. On Windows, the saved password is protected with DPAPI. The release includes a sample configuration file. [Database setup](DATABASE_SETUP.md) · [Release guide](RELEASE.md)
+
+## v1.0.2 — Persistent automatic connection
+
+Windows uses `%LOCALAPPDATA%\KA-Barbershop\database.properties` across JAR and compiled-class launches. The first setup enables both remember and startup login. [Database setup](DATABASE_SETUP.md)

@@ -275,6 +275,8 @@ public final class DesktopIntegration {
         });
         dialogButton("Database settings", "Connect");
         await("Settings accepted and closed", () -> dialog("Database settings") == null);
+        rows("Recent appointments", 8);
+        navigate(DesktopWindow.Route.APPOINTMENTS);
         rows("Appointments table", 8);
         click("Refresh");
         rows("Appointments table", 8);
@@ -307,7 +309,9 @@ public final class DesktopIntegration {
         } finally {
             postgres("pg_ctl", "-D", data, "-w", "-l", log, "-o", options, "start");
         }
-        click("Try again");
+        click("Retry");
+        rows("Recent appointments", 8);
+        navigate(DesktopWindow.Route.REPORTS);
         rows("Revenue breakdown", 5);
         await("Revenue visible after reconnection", () -> hasLabel(frame, "ILS 63.80"));
         System.out.println("PASS server outage clears live figures and retry reloads them after restart.");
