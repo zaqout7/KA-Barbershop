@@ -1,4 +1,4 @@
-# KA-Barbershop v1.0.1 release
+# KA-Barbershop v1.0.2 release
 
 ## Build and verify
 
@@ -28,6 +28,6 @@ The Windows launcher has a quick diagnostic mode. From Command Prompt in the ext
 
 ## Publish the release
 
-Once the v1.0.1 PR is merged, use **Actions → Publish KA-Barbershop v1.0.1 → Run workflow** on `main`. Start the run from the intended merged release revision. The workflow checks out the selected `main` commit, builds and verifies all three assets, and publishes `v1.0.1` for that exact SHA. It stops if the version tag already points elsewhere. Build steps only need read access. The publish job has write access to create the release and upload its assets.
+Once the v1.0.2 PR is merged, use **Actions → Publish KA-Barbershop v1.0.2 → Run workflow** on `main`. Start the run from the intended merged release revision. The workflow checks out the selected `main` commit, builds and verifies all three assets, and publishes `v1.0.2` for that exact SHA. It stops if the version tag already points elsewhere. Build steps only need read access. The publish job has write access to create the release and upload its assets.
 
 Verify that the release appears under **Releases**, that the tag SHA is the merged release SHA, and that all three assets are downloadable from the release. Check their SHA-256 hashes after downloading. [Windows installation](INSTALLATION.md) · [Database setup](DATABASE_SETUP.md) · [Project guide](PROJECT_GUIDE.md) · [Viva guide](VIVA_GUIDE.md) · [Demo guide](DEMO_GUIDE.md)

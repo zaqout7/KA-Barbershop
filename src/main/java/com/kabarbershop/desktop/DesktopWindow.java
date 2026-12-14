@@ -46,7 +46,7 @@ public final class DesktopWindow extends JFrame {
     }
 
     private final Database database;
-    private final LocalDatabaseConfig localConfig = LocalDatabaseConfig.besideApplication();
+    private final LocalDatabaseConfig localConfig = LocalDatabaseConfig.forCurrentUser();
     private final java.time.Clock clock;
     private final JLabel saved = Theme.muted("");
     final ShopData data;
@@ -310,7 +310,13 @@ public final class DesktopWindow extends JFrame {
             connected = true;
             status.setText("Connected to PostgreSQL");
             success.accept(result);
-            showCurrent();
+            if (route != Route.OVERVIEW) {
+                String notice = saved.getText();
+                navigate(Route.OVERVIEW);
+                saved.setText(notice);
+            } else {
+                showCurrent();
+            }
         }, problem -> {
             if (current != connectionRequest) {
                 return;

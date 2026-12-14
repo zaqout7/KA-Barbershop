@@ -34,6 +34,6 @@ The Phase 5 booking preview queries compatible slots as a set, with an optional 
 
 ## Local database preferences
 
-`LocalDatabaseConfig` locates `database.properties` through the application JAR's code source, independent of the working directory. It uses Java `Properties` and replaces local configuration after a verified connection. A remembered password is protected by Windows DPAPI for the signed-in user. `WindowsDpapi` exchanges password data over process pipes with Windows PowerShell. On other systems, the profile stores the URL, username, and startup option. Authentication can use a session password or `KA_DB_PASSWORD`.
+`LocalDatabaseConfig` stores `database.properties` in the user's application data directory. The code source is used only to locate legacy configurations. It uses Java `Properties` and replaces local configuration after a verified connection. A remembered password is protected by Windows DPAPI for the signed-in user. `WindowsDpapi` exchanges password data over process pipes with Windows PowerShell. On other systems, the profile stores the URL, username, and startup option. Authentication can use a session password or `KA_DB_PASSWORD`.
 
 The desktop performs file, credential, and connection work on background workers. A connection request must still be current before its verified settings become the active session. A failed startup leaves database settings accessible for recovery. [Setup and troubleshooting](DATABASE_SETUP.md)

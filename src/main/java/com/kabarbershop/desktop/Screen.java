@@ -51,7 +51,7 @@ abstract class Screen extends JPanel {
         message.add(messageTitle, BorderLayout.NORTH);
         message.add(messageText, BorderLayout.CENTER);
         connect = Theme.button("Database settings", Glyph.SETTINGS, true, window::openSettings);
-        retry = Theme.button("Try again", Glyph.REFRESH, false, window::refresh);
+        retry = Theme.button("Retry", Glyph.REFRESH, false, window::refresh);
         message.add(Controls.toolbar(connect, retry), BorderLayout.SOUTH);
         messageCard.add(message);
         add(messageCard, "message");
