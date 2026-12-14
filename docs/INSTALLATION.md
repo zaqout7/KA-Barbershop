@@ -1,6 +1,6 @@
 # Windows installation
 
-KA-Barbershop 1.0.0 is a native desktop application. The Windows ZIP includes the application and its JDBC driver. Install Java and PostgreSQL separately. The app runs without Maven, an IDE, or Python.
+KA-Barbershop 1.0.1 is a native desktop application. The Windows ZIP includes the application and its JDBC driver. Install Java and PostgreSQL separately. The app runs without Maven, an IDE, or Python.
 
 ## 1. Install the prerequisites
 
@@ -18,7 +18,7 @@ KA-Barbershop 1.0.0 is a native desktop application. The Windows ZIP includes th
 
 1. Double-click `START.bat`. Leave its command window open while using the app.
 2. In the app, select **Database settings** at the bottom of the sidebar. Enter your JDBC URL, database username, and password, then select **Connect**. A local example URL is `jdbc:postgresql://localhost:5432/ka_barbershop`.
-3. When the sidebar says **Connected to PostgreSQL**, use the workspace to explore the records. Session settings are requested again after a restart unless the environment is configured. [User guide](USER_GUIDE.md)
+3. To save the connection on this computer, select **Remember connection** before choosing **Connect**. Also select **Automatically connect on startup** to log in when you next launch the app. [User guide](USER_GUIDE.md)
 4. Close the application window to exit. Reopen `START.bat` for the next session.
 
 ## If startup fails

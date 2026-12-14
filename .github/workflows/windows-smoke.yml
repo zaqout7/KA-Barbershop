@@ -8,8 +8,11 @@ on:
       - 'distribution/**'
       - 'scripts/package-release.py'
       - 'scripts/test-windows-launcher.ps1'
+      - 'scripts/test-windows-database.ps1'
+      - 'database.properties.example'
       - 'pom.xml'
       - 'src/main/**'
+      - 'src/test/**'
   workflow_dispatch:
 
 permissions:
@@ -36,3 +39,6 @@ jobs:
       - name: Verify the Windows launcher
         shell: pwsh
         run: ./scripts/test-windows-launcher.ps1 -Zip target/release/KA-Barbershop-Windows.zip
+      - name: Verify remembered PostgreSQL login after a Windows restart
+        shell: pwsh
+        run: ./scripts/test-windows-database.ps1

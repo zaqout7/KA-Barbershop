@@ -58,3 +58,9 @@ Publish the verified commit, compare its local and remote SHAs, and open a non-d
 - [x] Add Windows launcher CI and a release workflow for the merged `main` commit.
 
 Publish `rebuild/06-final-release`, verify the remote SHA, and open a pull request against `main`. Run the release workflow after the Phase 6 merge.
+
+# v1.0.1 update
+
+- Save local connection preferences beside the application JAR and preserve the manual and environment paths.
+- Verify fresh-process login, Windows DPAPI, failure recovery, and release contents.
+- Publish the reviewed update and verify the downloaded GitHub release artifacts.

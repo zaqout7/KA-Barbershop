@@ -24,10 +24,16 @@ Run `scripts/verify-foundation.sh --database` for Maven `clean verify` and the P
 
 ## Desktop launch
 
-Run `mvn clean verify`, then `java -jar target/KA-Barbershop.jar` on a machine with an active display. The standalone JAR includes pgJDBC, its Java service registration, and the license files. The Windows launcher and packaging steps are described in the [release guide](RELEASE.md). In the cloud workspace, prefix these commands with `scripts/setup-cloud.sh` to use the verified toolchain. The desktop can start disconnected and connect through the session settings dialog or the database environment variables.
+Run `mvn clean verify`, then `java -jar target/KA-Barbershop.jar` on a machine with an active display. The standalone JAR includes pgJDBC, its Java service registration, and the license files. The Windows launcher and packaging steps are described in the [release guide](RELEASE.md). In the cloud workspace, prefix these commands with `scripts/setup-cloud.sh` to use the verified toolchain. The desktop can start disconnected and connect through the settings dialog, an opted-in local profile, or the database environment variables.
 
 Run `scripts/verify-foundation.sh --desktop` to build, start native PostgreSQL with the original seed, launch the desktop under Xvfb, and exercise the read workflows. The runner writes real window captures under `target/desktop-screenshots/`.
 
 Run `scripts/verify-foundation.sh --business` to extend that run with management workflows, actual committed writes, and a separate application process that reads the same database. Both modes use a disposable cluster.
 
 The Phase 5 booking preview queries compatible slots as a set, with an optional lower bound supplied by the desktop. The existing writer lock still protects the final validation. Booking and appointment dialogs submit the displayed slot or appointment snapshot for comparison inside that transaction. The recent schedule uses a database-side row limit. Connection verification checks the seven expected table names, and a request sequence protects the session state from delayed verification responses.
+
+## Local database preferences
+
+`LocalDatabaseConfig` locates `database.properties` through the application JAR's code source, independent of the working directory. It uses Java `Properties` and replaces local configuration after a verified connection. A remembered password is protected by Windows DPAPI for the signed-in user. `WindowsDpapi` exchanges password data over process pipes with Windows PowerShell. On other systems, the profile stores the URL, username, and startup option. Authentication can use a session password or `KA_DB_PASSWORD`.
+
+The desktop performs file, credential, and connection work on background workers. A connection request must still be current before its verified settings become the active session. A failed startup leaves database settings accessible for recovery. [Setup and troubleshooting](DATABASE_SETUP.md)

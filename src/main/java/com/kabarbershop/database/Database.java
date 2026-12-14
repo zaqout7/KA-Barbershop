@@ -19,7 +19,12 @@ public final class Database {
 
     /** Replace the session settings only after the new connection succeeds. */
     public void connectForSession(DatabaseSettings settings) {
-        verify(settings);
+        verifySettings(settings);
+        useVerifiedSession(settings);
+    }
+
+    /** Apply settings previously verified on a background worker. */
+    public void useVerifiedSession(DatabaseSettings settings) {
         sessionSettings = settings;
     }
 
@@ -28,7 +33,7 @@ public final class Database {
     }
 
     public void verify() {
-        verify(currentSettings());
+        verifySettings(currentSettings());
     }
 
     private DatabaseSettings currentSettings() {
@@ -39,7 +44,7 @@ public final class Database {
         return settings;
     }
 
-    private static void verify(DatabaseSettings settings) {
+    public static void verifySettings(DatabaseSettings settings) {
         try (Connection connection = open(settings)) {
             try (var statement = connection.prepareStatement("""
                     SELECT to_regclass('customer') IS NOT NULL AND to_regclass('barber') IS NOT NULL

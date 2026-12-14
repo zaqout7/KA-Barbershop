@@ -39,3 +39,8 @@ The partial unique index on `appointment(availability_id)` applies to `upcoming`
 
 - The standalone JAR preserves `META-INF/services/java.sql.Driver` for JDBC auto-discovery, pgJDBC's multi-release entries, and both dependency licenses. The ZIP also includes both upstream license texts. The Maven Shade plugin writes the one executable manifest for the combined archive.
 - The launcher resolves its files from its own directory and checks Java 21 or later. Database settings are still entered through the app or read from its environment. The distribution leaves Java and PostgreSQL installation to the operator.
+
+## Local credential storage
+
+- The properties file sits beside the running JAR. Windows DPAPI binds its encrypted password to the user's Windows profile. On Linux and macOS, the app writes only the URL, username, and startup preference.
+- A private profile and its temporary replacement files are ignored by Git. Release packaging explicitly lists the example template and leaves private profiles out.

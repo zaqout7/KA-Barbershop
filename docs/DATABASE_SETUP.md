@@ -41,6 +41,14 @@ Open **Database settings** in the sidebar and fill the three visible fields.
 
 Select **Connect**. A remote PostgreSQL server may require a different host, port, or SSL parameters. Keep credentials in the separate fields. Administrators can also set `KA_DB_URL`, `KA_DB_USER`, and `KA_DB_PASSWORD` for the application process and choose **Use environment**. Keep these values out of scripts and shared files.
 
+### Remember a connection
+
+Select **Remember connection** to save the URL and username in `database.properties` beside `KA-Barbershop.jar` after a successful login. Select **Automatically connect on startup** as well to use that connection the next time the app opens. On Windows, the app encrypts the password using Windows Data Protection (DPAPI) for the current Windows user. The app needs write access to the extracted folder and access to Windows PowerShell for password protection. If you move to another Windows user or computer, enter the password again.
+
+Without a settings file, the form starts with `jdbc:postgresql://127.0.0.1:5432/ka_barbershop` and username `postgres`. Use `ka_app` instead if you created it above. To preconfigure an installation, copy `database.properties.example` to `database.properties` beside the JAR and edit the URL and username. Leave the password out of both files. On Linux and macOS the app remembers the URL and username. Supply a password for startup through `KA_DB_PASSWORD` or enter it for the session. A complete `KA_DB_URL` and `KA_DB_USER` environment connection takes precedence at startup. A password-only environment setting can be used with an automatic local profile.
+
+To forget a connection, clear **Remember connection** and connect successfully, or remove the local `database.properties` file. Keep the local file out of shared archives and source control.
+
 | Connection symptom | What to check |
 | --- | --- |
 | Cannot reach PostgreSQL | Check that the Windows PostgreSQL service is running, the port matches pgAdmin, and the remote server is reachable when applicable. |

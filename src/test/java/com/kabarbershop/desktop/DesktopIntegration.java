@@ -250,6 +250,13 @@ public final class DesktopIntegration {
         showDialog("Database settings", "Database settings");
         JDialog dialog = edt(() -> dialog("Database settings"));
         captureDialog(dialog, "connection-settings.png");
+        edt(() -> {
+            JTextField url = (JTextField) named(dialog, "Database URL");
+            check(url.getText().equals("jdbc:postgresql://127.0.0.1:5432/ka_barbershop"), "Default JDBC URL");
+            check(((JTextField) named(dialog, "Database username")).getText().equals("postgres"), "Default database user");
+            url.setText("");
+            return null;
+        });
         dialogButton("Database settings", "Connect");
         await("Missing URL validation", () -> ((JTextArea) named(dialog, "Connection feedback")).getText()
                 .contains("Enter a PostgreSQL JDBC URL"));
