@@ -25,12 +25,14 @@ try {
         $process = Start-Process -FilePath $env:ComSpec -ArgumentList "/d /c `"`"$launcher`"`"" `
             -WorkingDirectory $testRoot -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
         $ready = $false
-        for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        $managed = Join-Path $env:LOCALAPPDATA 'KA-Barbershop\managed-postgres'
+        for ($attempt = 0; $attempt -lt 60; $attempt++) {
             if ($process.HasExited) { break }
             $children = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id) AND Name = 'java.exe'"
             foreach ($child in $children) {
                 $application = Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue
-                if ($application -and $application.MainWindowTitle -eq 'K&A Barbershop') { $ready = $true; break }
+                if ($application -and $application.MainWindowTitle -eq 'K&A Barbershop' -and
+                    (Test-Path (Join-Path $managed 'data\postmaster.pid'))) { $ready = $true; break }
             }
             if ($ready) { break }
             Start-Sleep -Seconds 1
@@ -39,9 +41,12 @@ try {
             Get-Content -LiteralPath $stdout, $stderr
             Get-ChildItem -LiteralPath $env:TEMP -Filter 'KA-Barbershop-startup-*.log' |
                 Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content
-            throw 'The launcher did not open the K&A Barbershop Swing window.'
+            if (Test-Path (Join-Path $managed 'postgres.log')) {
+                Get-Content (Join-Path $managed 'postgres.log')
+            }
+            throw 'The offline launcher did not start Swing and its own PostgreSQL.'
         }
-        Write-Output 'Windows launcher found bundled Java and opened Swing from the space-containing extraction path.'
+        Write-Output 'Windows launcher found bundled Java and started Swing and bundled PostgreSQL from the space-containing extraction path.'
     } finally {
         Pop-Location
     }

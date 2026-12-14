@@ -111,6 +111,7 @@ public final class ManagedPostgres {
                     "\nlisten_addresses = '127.0.0.1'\nunix_socket_directories = ''\npassword_encryption = 'scram-sha-256'\n",
                     StandardOpenOption.APPEND);
             Files.writeString(cluster.resolve("ka-credential"), protectedPassword, StandardOpenOption.CREATE_NEW);
+            Files.delete(passwordFile);
             Files.move(cluster, data);
         } finally {
             Files.deleteIfExists(passwordFile);

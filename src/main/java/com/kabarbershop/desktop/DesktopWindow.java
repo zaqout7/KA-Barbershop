@@ -255,7 +255,8 @@ public final class DesktopWindow extends JFrame {
                 return new StartupConnection(environment, false);
             }
             var profile = localConfig.load();
-            if (profile == LocalDatabaseConfig.DEFAULTS && System.getenv("KA_DB_PASSWORD") == null) {
+            if ((profile == LocalDatabaseConfig.DEFAULTS || !profile.remember())
+                    && System.getenv("KA_DB_PASSWORD") == null) {
                 return new StartupConnection(managed.connect(), true);
             }
             DatabaseSettings settings = profile.forStartup();
