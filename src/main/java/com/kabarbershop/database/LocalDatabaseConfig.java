@@ -66,6 +66,10 @@ public final class LocalDatabaseConfig {
         }
     }
 
+    Path directory() {
+        return file.getParent();
+    }
+
     public Profile load() {
         try {
             return read(file);

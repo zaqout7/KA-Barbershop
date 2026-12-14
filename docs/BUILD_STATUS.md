@@ -55,3 +55,7 @@ The desktop supports optional remembered connection settings and automatic login
 ## v1.0.2 — Persistent automatic connection
 
 Windows uses `%LOCALAPPDATA%\KA-Barbershop\database.properties` across JAR and compiled-class launches. The first setup enables both remember and startup login. [Database setup](DATABASE_SETUP.md)
+
+## v1.0.3 — Managed local PostgreSQL
+
+The Windows offline package includes Java and PostgreSQL. First launch initializes a dedicated local database with the original SQL. [Installation](INSTALLATION.md)

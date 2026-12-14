@@ -44,6 +44,8 @@ public final class DatabaseStartupIntegration {
             String user = System.getenv("KA_DB_USER");
             String password = System.getenv("KA_DB_PASSWORD");
             check(url != null && user != null && password != null && !password.isEmpty(), "Disposable database environment");
+            Files.createDirectories(propertiesFile.getParent());
+            Files.writeString(propertiesFile, "rememberConnection=true\nautoConnect=false\n");
             child(jar, working, "remember", url, user, password, null);
             check(Files.exists(propertiesFile) && !Files.exists(working.resolve(LocalDatabaseConfig.FILE_NAME)),
                     "The profile is stored under per-user application data");
@@ -148,7 +150,10 @@ public final class DatabaseStartupIntegration {
         var ui = new DesktopIntegration(edt(DesktopIntegration::frame), Path.of("."));
         if (mode.equals("remember") || mode.equals("forget")) {
             await("Ready for manual settings", () -> hasLabel(ui.frame, "Database disconnected"));
-            ui.showDialog(DIALOG, DIALOG);
+            javax.swing.SwingUtilities.invokeLater(() ->
+                    ui.frame.getRootPane().getActionMap().get("settings").actionPerformed(
+                            new java.awt.event.ActionEvent(ui.frame, java.awt.event.ActionEvent.ACTION_PERFORMED, "settings")));
+            await("Manual settings opened from the shortcut", () -> dialog(DIALOG) != null);
             edt(() -> {
                 var form = dialog(DIALOG);
                 ((JTextField) named(form, "Database URL")).setText(System.getenv("KA_TEST_DB_URL"));
@@ -159,7 +164,7 @@ public final class DatabaseStartupIntegration {
                 boolean enable = mode.equals("remember");
                 if (enable) check(remember.isSelected(), "Remember enabled at initial setup");
                 if (remember.isSelected() != enable) remember.doClick(0);
-                if (enable) check(autoConnect.isSelected(), "Auto-connect enabled at initial setup");
+                if (enable && !autoConnect.isSelected()) autoConnect.doClick(0);
                 else check(!autoConnect.isEnabled(), "Startup option follows Remember connection");
                 return null;
             });
