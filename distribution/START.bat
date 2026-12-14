@@ -10,7 +10,8 @@ if not exist "KA-Barbershop.jar" goto missing_jar
 set "KA_LOG=%TEMP%\KA-Barbershop-startup-%RANDOM%-%RANDOM%.log"
 type nul >"%KA_LOG%" 2>nul
 if errorlevel 1 goto log_error
-if defined JAVA_HOME call :check_java "%JAVA_HOME%\bin\java.exe"
+if exist "%CD%\java\bin\java.exe" call :check_java "%CD%\java\bin\java.exe"
+if not defined KA_JAVA if defined JAVA_HOME call :check_java "%JAVA_HOME%\bin\java.exe"
 if not defined KA_JAVA for /f "delims=" %%J in ('%SystemRoot%\System32\where.exe $PATH:java.exe 2^>nul') do if not defined KA_JAVA call :check_java "%%J"
 if not defined KA_JAVA goto java_error
 if /i "%~1"=="--check-java" goto java_ok

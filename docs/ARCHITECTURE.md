@@ -37,3 +37,10 @@ The Phase 5 booking preview queries compatible slots as a set, with an optional 
 `LocalDatabaseConfig` stores `database.properties` in the user's application data directory. The code source is used only to locate legacy configurations. It uses Java `Properties` and replaces local configuration after a verified connection. A remembered password is protected by Windows DPAPI for the signed-in user. `WindowsDpapi` exchanges password data over process pipes with Windows PowerShell. On other systems, the profile stores the URL, username, and startup option. Authentication can use a session password or `KA_DB_PASSWORD`.
 
 The desktop performs file, credential, and connection work on background workers. A connection request must still be current before its verified settings become the active session. A failed startup leaves database settings accessible for recovery. [Setup and troubleshooting](DATABASE_SETUP.md)
+
+
+## Managed local database
+
+`ManagedPostgres` owns a separate PostgreSQL 17 cluster in the user's application data directory. `PostgresRuntime` checks the packaged archive digest and installs the tools on first use. Windows x64 and Linux x64 use the pinned packaged tools. Other architectures can locate PostgreSQL 17 executables on PATH.
+
+The cluster initialization process uses SCRAM and starts the server on loopback with an available port. The app checks the server's data directory over JDBC before applying any schema changes. One transaction applies the original scripts and records completion. A per-user process lock coordinates startup and shutdown. The GUI calls the database worker asynchronously and opens Overview after connecting.

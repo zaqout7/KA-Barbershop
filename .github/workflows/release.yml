@@ -1,4 +1,4 @@
-name: Publish KA-Barbershop v1.0.2
+name: Publish KA-Barbershop v1.0.3
 
 on:
   workflow_dispatch:
@@ -7,14 +7,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ka-barbershop-v1.0.2
+  group: ka-barbershop-v1.0.3
   cancel-in-progress: false
 
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+    runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -27,9 +27,18 @@ jobs:
         shell: bash
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 scripts/package-release.py
+          python scripts/package-release.py
           cd target/release
           sha256sum -c SHA256SUMS.txt
+      - name: Archive the compact academic branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/zipball/submission/clean-v1.0.3" > target/release/KA-Barbershop-Academic-Source.zip
+          python -c "from pathlib import Path; from zipfile import ZipFile; p=Path('target/release/KA-Barbershop-Academic-Source.zip'); assert p.stat().st_size < 50_000_000; assert ZipFile(p).testzip() is None"
+          cd target/release
+          sha256sum KA-Barbershop-Academic-Source.zip >> SHA256SUMS.txt
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: release-assets
@@ -56,7 +65,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          tag=v1.0.2
+          tag=v1.0.3
           tag_ref="refs/tags/$tag"
           existing_sha=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" |
             jq --arg tag_ref "$tag_ref" -r '.[] | select(.ref == $tag_ref) | .object.sha')
@@ -66,6 +75,6 @@ jobs:
             echo "$tag points to another commit. Publication stopped."
             exit 1
           fi
-          gh release create "$tag" KA-Barbershop.jar KA-Barbershop-Windows.zip SHA256SUMS.txt \
-            --verify-tag --title 'KA-Barbershop v1.0.2' \
-            --notes 'Standalone Java 21 Swing application and Windows ZIP. Extract the ZIP and open INSTALLATION.md. Includes persistent per-user connection settings and Windows DPAPI password protection. Java and PostgreSQL are separate prerequisites.'
+          gh release create "$tag" KA-Barbershop.jar KA-Barbershop-Windows.zip KA-Barbershop-Academic-Source.zip SHA256SUMS.txt \
+            --verify-tag --title 'KA-Barbershop v1.0.3' \
+            --notes 'Offline Windows x64 distribution with Java 21 and managed PostgreSQL 17. Extract the ZIP and run START.bat. Also includes the executable JAR and compact academic source.'

@@ -13,19 +13,12 @@ try {
         & $launcher --check-java
         if ($LASTEXITCODE -ne 0) { throw 'The launcher did not find Java 21 in the installed environment.' }
 
-        $savedPath = $env:Path
-        $savedJavaHome = $env:JAVA_HOME
-        try {
-            $env:Path = "$env:SystemRoot\System32"
-            $env:JAVA_HOME = ''
-            $missing = & $launcher --check-java
-            if ($LASTEXITCODE -ne 2 -or "$missing" -notmatch 'Java was not found') {
-                throw 'The missing-Java message or exit code was incorrect.'
-            }
-        } finally {
-            $env:Path = $savedPath
-            $env:JAVA_HOME = $savedJavaHome
-        }
+        $env:Path = "$env:SystemRoot\System32"
+        $env:JAVA_HOME = ''
+        $env:LOCALAPPDATA = Join-Path $testRoot 'Empty user profile'
+        Remove-Item Env:KA_DB_URL, Env:KA_DB_USER, Env:KA_DB_PASSWORD -ErrorAction SilentlyContinue
+        & $launcher --check-java
+        if ($LASTEXITCODE -ne 0) { throw 'The offline launcher did not find its included Java.' }
 
         $stdout = Join-Path $testRoot 'launcher.out'
         $stderr = Join-Path $testRoot 'launcher.err'
@@ -48,7 +41,7 @@ try {
                 Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content
             throw 'The launcher did not open the K&A Barbershop Swing window.'
         }
-        Write-Output 'Windows launcher found Java, handled missing Java, and opened Swing from the space-containing extraction path.'
+        Write-Output 'Windows launcher found bundled Java and opened Swing from the space-containing extraction path.'
     } finally {
         Pop-Location
     }

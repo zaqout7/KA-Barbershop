@@ -40,6 +40,8 @@ try {
     $env:KA_DB_URL = "jdbc:postgresql://127.0.0.1:$port/ka_foundation"
     $env:KA_DB_USER = 'postgres'
     $env:KA_DB_PASSWORD = $dbPassword
+    & java -cp 'target/test-classes;target/KA-Barbershop.jar' com.kabarbershop.desktop.ManagedStartupIntegration target/KA-Barbershop.jar
+    if ($LASTEXITCODE -ne 0) { throw "Windows managed database integration exited with code $LASTEXITCODE" }
     & java -cp 'target/test-classes;target/KA-Barbershop.jar' com.kabarbershop.desktop.DatabaseStartupIntegration target/KA-Barbershop.jar
     if ($LASTEXITCODE -ne 0) { throw "Windows connection integration exited with code $LASTEXITCODE" }
 } finally {
