@@ -58,9 +58,15 @@ try {
     if ($application -and -not $application.HasExited -and $application.CloseMainWindow()) {
         $null = $application.WaitForExit(25000)
     }
-    if ($process -and -not $process.HasExited) {
-        & taskkill.exe /PID $process.Id /T /F | Out-Null
-        $process.WaitForExit()
+    if ($process -and -not $process.WaitForExit(5000)) {
+        try {
+            $process.Kill($true)
+        } catch {
+            if (-not $process.HasExited) { throw }
+        }
+        if (-not $process.WaitForExit(5000)) {
+            throw 'The test launcher did not close.'
+        }
     }
     Remove-Item -LiteralPath $testRoot -Recurse -Force
 }
