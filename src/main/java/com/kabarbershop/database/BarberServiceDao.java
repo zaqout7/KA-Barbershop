@@ -1,6 +1,7 @@
 package com.kabarbershop.database;
 
 import com.kabarbershop.model.BarberService;
+import com.kabarbershop.model.Barber;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -13,6 +14,18 @@ public final class BarberServiceDao extends JdbcDao<BarberService> {
     }
 
     public record Offering(BarberService pricing, String serviceName, int durationMinutes) {}
+
+    public record AssignedBarber(Barber barber, BarberService pricing) {}
+
+    public List<AssignedBarber> eligibleBarbers(int serviceId) {
+        return database.read(connection -> query(connection,
+                row -> new AssignedBarber(new Barber(row.getInt("barber_id"), row.getString("fname"),
+                        row.getString("lname"), row.getString("phonenumber")), map(row)), """
+                SELECT bs.*, b.fname, b.lname, b.phonenumber
+                FROM barber_service bs JOIN barber b USING (barber_id)
+                WHERE bs.service_id = ? ORDER BY b.lname, b.fname, b.barber_id
+                """, serviceId));
+    }
 
     public List<Offering> byBarber(int barberId) {
         return database.read(connection -> query(connection,

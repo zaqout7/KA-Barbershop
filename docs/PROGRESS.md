@@ -91,3 +91,16 @@ Visual checks used Linux/Xvfb. All-time views remain unpaginated, and slot selec
 
 - Added remembered connection settings beside the executable JAR, opt-in startup login, and Windows DPAPI password storage while retaining manual and environment connections.
 - The packaged app passed `scripts/verify-foundation.sh --local-config` against disposable PostgreSQL on Linux. Fresh JVMs tested application-relative settings, automatic login using `KA_DB_PASSWORD`, authentication failure, server unavailability, startup opt-out, and removal of saved settings. The Windows CI runs the same restart test using the DPAPI-protected password.
+
+# v1.0.4 phase 1 progress
+
+- `scripts/verify-foundation.sh --calendar` passed against a disposable PostgreSQL database. The checks cover day boundaries, arbitrary durations, booking preselection, stale intervals, atomic rollback, barber changes, history protection, search, scrolling, empty states, and exact timestamp edits.
+- `scripts/verify-foundation.sh --database` passed all six native PostgreSQL integration groups. It verified the original seed data, scheduling rules, transaction behavior, concurrent writes, and reconnect.
+- Linux/Xvfb captured the calendar at 980×620 and 1440×900 and the availability batch preview. [Screenshots](screenshots/v1.0.4-phase1/README.md)
+
+# v1.0.4 phase 2 progress
+
+- Added service-first booking, filtered eligible barbers and compatible slots, and made the Calendar booking path preserve its selected interval. Write transactions confirm the displayed offering identity, prices, and slot.
+- Added clearable searches and searchable selectors. Financial report search filters the breakdown while the totals continue to represent the date range.
+- Maven clean verification and the native PostgreSQL `--calendar`, `--database`, `--quality-data`, `--qa`, `--managed`, and `--local-config` suites passed. The QA suite includes Swing and business workflows. The calendar suite covers keyboard interaction, service-first filtering, stale selections and pricing, batch rollback, and barber lifecycle.
+- Captured the calendar and booking and availability dialogs at compact and standard sizes under Linux/Xvfb. [Screenshots](screenshots/v1.0.4/README.md)

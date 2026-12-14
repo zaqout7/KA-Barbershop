@@ -1,6 +1,6 @@
 # Windows installation
 
-KA-Barbershop v1.0.3 runs on Windows x64. The offline ZIP includes the application, Java 21, and PostgreSQL 17.
+KA-Barbershop v1.0.4 runs on Windows x64. The offline ZIP includes the application, Java 21, and PostgreSQL 17.
 
 1. Download `KA-Barbershop-Windows.zip` and choose **Extract All**.
 2. Open the extracted folder and double-click `START.bat`.

@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.util.Map;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import javax.swing.JComboBox;
 import javax.swing.JTextArea;
@@ -267,10 +268,10 @@ final class BusinessWorkflows {
         } else {
             choose("New appointment", "Customer", CUSTOMER);
         }
+        choose("New appointment", "Service", SERVICE);
         choose("New appointment", "Barber", BARBER);
-        choose("New appointment", "Service offering", SERVICE);
-        check(edt(() -> ((JComboBox<?>) named(dialog("New appointment"), "Service offering")).getItemCount() == 2),
-                "Only the selected barber's assigned service is available");
+        check(edt(() -> ((JComboBox<?>) named(dialog("New appointment"), "Barber")).getItemCount() == 2),
+                "Only assigned barbers are available for the selected service");
         choose("New appointment", "Time slot", time);
         choose("New appointment", "Booking channel", "Onsite");
     }
@@ -338,7 +339,13 @@ final class BusinessWorkflows {
 
     private void fill(String title, Map<String, String> values) throws Exception {
         edt(() -> {
-            values.forEach((field, value) -> ((JTextComponent) named(dialog(title), field)).setText(value));
+            for (String field : List.of("Starts", "Ends")) {
+                if (values.containsKey(field)) CalendarIntegration.setDateTime(dialog(title), field, FormActions.time(values.get(field), field));
+            }
+            values.forEach((field, value) -> {
+                if (!field.equals("Starts") && !field.equals("Ends"))
+                    ((JTextComponent) named(dialog(title), field)).setText(value);
+            });
             return null;
         });
     }

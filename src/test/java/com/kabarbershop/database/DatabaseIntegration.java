@@ -165,8 +165,8 @@ public final class DatabaseIntegration {
         businessFailure("duration", () -> catalog.updateService(service.id(), "Long styling", 31));
         databaseFailure(DatabaseException.Kind.REFERENCE, () -> catalog.deleteCustomer(customerId));
         databaseFailure(DatabaseException.Kind.REFERENCE, () -> catalog.deleteOffering(offeringId));
-        databaseFailure(DatabaseException.Kind.REFERENCE, () -> scheduling.deleteAvailability(slot.id()));
-        databaseFailure(DatabaseException.Kind.REFERENCE, () -> catalog.deleteBarber(barberId));
+        businessFailure("appointment history", () -> scheduling.deleteAvailability(slot.id()));
+        businessFailure("appointment history", () -> catalog.deleteBarber(barberId));
         databaseFailure(DatabaseException.Kind.REFERENCE, () -> catalog.deleteService(service.id()));
         require(availabilityDao.find(next.id()).isPresent(), "Rollback of cascades after restricted delete");
 

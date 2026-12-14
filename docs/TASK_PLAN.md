@@ -64,3 +64,16 @@ Publish `rebuild/06-final-release`, verify the remote SHA, and open a pull reque
 - Save local connection preferences beside the application JAR and preserve the manual and environment paths.
 - Verify fresh-process login, Windows DPAPI, failure recovery, and release contents.
 - Publish the reviewed update and verify the downloaded GitHub release artifacts.
+
+# v1.0.4 phase 1
+
+- Keep appointment management in List and add a day calendar under a week selector.
+- Add native availability date and time fields, slot duration, and a preview for atomic batch saves.
+- Verify the calendar, availability and barber lifecycle against disposable PostgreSQL.
+- Push `update/04-calendar-availability` and open a non-draft PR against `main`.
+
+# v1.0.4 service-first scheduling and release
+
+- Complete service-first selection, searchable controls and calendar appointment actions.
+- Verify atomic scheduling, search, database recovery and both managed and configured startup.
+- Publish the reviewed revision and verify the offline Windows ZIP, JAR, compact academic archive and checksums.

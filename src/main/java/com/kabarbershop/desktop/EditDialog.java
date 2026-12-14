@@ -197,6 +197,14 @@ final class EditDialog extends JDialog {
         });
     }
 
+    <T> void fetchWhenCurrent(Supplier<T> work, java.util.function.BooleanSupplier current, Consumer<T> complete) {
+        window.dialogQuery(work, value -> {
+            if (isDisplayable() && current.getAsBoolean()) complete.accept(value);
+        }, error -> {
+            if (isDisplayable() && current.getAsBoolean()) failure(error);
+        });
+    }
+
     void open(Supplier<Runnable> action) {
         operation = action;
         updateSubmit();

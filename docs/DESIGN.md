@@ -34,3 +34,9 @@ Use olive for the entry action on each screen and white buttons for actions that
 ## Phase 5 desktop refinements
 
 The new booking dialog starts with current and future compatible slots in Asia/Hebron. Turn on **Include historical slots** to choose a past window for academic demonstrations. The Overview labels the date used by its daily figures. Date filters accept an inclusive Through date and return to all time when both fields are blank. Tables keep visible keyboard selection and add a subtle mouse hover. The footer confirms a save after the PostgreSQL transaction completes.
+
+## Calendar and availability
+
+Appointments has **List** and **Calendar** modes. Calendar follows the approved week strip and barber grid in the existing English left-to-right workspace. The selected date determines the day query in Asia/Hebron shop time. Barber columns and the time axis stay aligned during scrolling. Interval height follows the stored duration. Green marks available time, blue marks appointments, and light red marks gaps. Tab and the arrow keys move focus between intervals. Space opens the focused action.
+
+Availability has separate Swing date and time spinners. Preset or custom durations set the end field automatically. Manually edited end values allow cross-midnight windows. In batch mode the working hours and slot duration generate a preview, including the time that remains unused.

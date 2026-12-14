@@ -358,11 +358,16 @@ public final class DesktopWindow extends JFrame {
     }
 
     <T> void load(Screen screen, Supplier<T> action, Consumer<T> result) {
+        load(screen, action, result, false);
+    }
+
+    <T> void load(Screen screen, Supplier<T> action, Consumer<T> result, boolean keepControls) {
         if (pages.get(route) != screen || !connected || checking) {
             return;
         }
         long current = ++request;
-        screen.loading("Reading " + route.label.toLowerCase(java.util.Locale.ENGLISH) + " from PostgreSQL.");
+        if (keepControls) screen.ready();
+        else screen.loading("Reading " + route.label.toLowerCase(java.util.Locale.ENGLISH) + " from PostgreSQL.");
         run(action, value -> {
             if (current == request) {
                 result.accept(value);

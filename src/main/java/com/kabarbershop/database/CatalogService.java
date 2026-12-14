@@ -60,7 +60,29 @@ public final class CatalogService {
     }
 
     public void deleteBarber(int id) {
-        delete(barbers, id);
+        deleteBarber(id, null);
+    }
+
+    public void deleteBarber(Barber shown) {
+        deleteBarber(shown.id(), shown);
+    }
+
+    private void deleteBarber(int id, Barber shown) {
+        database.write(connection -> {
+            if (shown != null && !shown.equals(barbers.require(connection, id))) {
+                throw new BusinessException("This barber changed. Refresh the directory and review the selection.");
+            }
+            if (JdbcDao.exists(connection, """
+                    SELECT 1 FROM appointment a
+                    JOIN availability av ON av.availability_id = a.availability_id
+                    JOIN barber_service bs ON bs.barber_service_id = a.barber_service_id
+                    WHERE av.barber_id = ? OR bs.barber_id = ? LIMIT 1
+                    """, id, id)) {
+                throw new BusinessException("This barber has appointment history. Keep the barber to preserve appointments and financial records.");
+            }
+            barbers.delete(connection, id);
+            return null;
+        });
     }
 
     public Service createService(String name, int durationMinutes) {
@@ -92,6 +114,18 @@ public final class CatalogService {
             barbers.require(connection, barberId);
             services.require(connection, serviceId);
             return offerings.insert(connection, barberId, serviceId, amount, rate);
+        });
+    }
+
+    public BarberService createOffering(Barber barber, Service service, BigDecimal price, BigDecimal commissionRate) {
+        BigDecimal amount = validatePrice(price);
+        BigDecimal rate = validateCommissionRate(commissionRate);
+        return database.write(connection -> {
+            if (!barber.equals(barbers.require(connection, barber.id()))
+                    || !service.equals(services.require(connection, service.id()))) {
+                throw new BusinessException("The barber or service changed. Reopen the assignment and review your choices.");
+            }
+            return offerings.insert(connection, barber.id(), service.id(), amount, rate);
         });
     }
 

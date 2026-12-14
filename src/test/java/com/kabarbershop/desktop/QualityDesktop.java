@@ -58,8 +58,8 @@ final class QualityDesktop {
         var tomorrow = scheduler.createAvailability(1, cutoff.plusDays(1), cutoff.plusDays(1).plusMinutes(30));
         ui.showDialog("New appointment", "New appointment");
         choose("Customer", "Ahmad");
+        choose("Service", "Classic Haircut");
         choose("Barber", "Rami");
-        choose("Service offering", "Classic Haircut");
         await("Current and future slots displayed", () -> option("Time slot", "10 Dec 2026") > 0
                 && option("Time slot", "11 Dec 2026") > 0);
         check(edt(() -> option("Time slot", "02 Dec 2026") == -1), "Past slot excluded by default");
@@ -68,8 +68,8 @@ final class QualityDesktop {
         ui.rows("Appointments table", 8);
         ui.showDialog("New appointment", "New appointment");
         choose("Customer", "Ahmad");
+        choose("Service", "Classic Haircut");
         choose("Barber", "Rami");
-        choose("Service offering", "Classic Haircut");
         edt(() -> {
             ((JCheckBox) named(dialog("New appointment"), "Include historical slots")).doClick(0);
             return null;
@@ -108,8 +108,8 @@ final class QualityDesktop {
             throw new AssertionError("Timestamp fixture unavailable");
         });
         ui.showDialog("Edit availability", "Edit availability");
-        check(edt(() -> ((JTextComponent) named(dialog("Edit availability"), "Starts")).getText()
-                .equals("2027-03-15 09:01:13.123456")), "Editor preserves seconds and microseconds");
+        check(edt(() -> ((JTextComponent) named(dialog("Edit availability"), "Starts date")).getText().equals("2027-03-15")
+                && ((JTextComponent) named(dialog("Edit availability"), "Starts time")).getText().equals("09:01:13.123456")), "Editor preserves seconds and microseconds");
         ui.dialogButton("Edit availability", "Save");
         await("Availability editor saved", () -> dialog("Edit availability") == null);
         check(new ShopData(new Database()).availability.find(slot.id()).orElseThrow().start().equals(precise),
