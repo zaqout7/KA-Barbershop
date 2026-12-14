@@ -21,25 +21,25 @@ final class AvailabilityDialog {
 
     private AvailabilityDialog() {}
 
+    static LocalDateTime nextMinute(LocalDateTime now) {
+        LocalDateTime minute = now.truncatedTo(ChronoUnit.MINUTES);
+        return now.equals(minute) ? minute : minute.plusMinutes(1);
+    }
+
     static void open(DesktopWindow window, Availability current, Barber barber) {
-        LocalDateTime initial = current == null ? window.shopNow().truncatedTo(ChronoUnit.SECONDS) : current.start();
+        LocalDateTime initial = current == null ? nextMinute(window.shopNow()) : current.start();
         open(window, current, barber, initial, current == null ? initial.plusMinutes(30) : current.end());
     }
 
     static void open(DesktopWindow window, Availability current, Barber barber,
                      LocalDateTime initial, LocalDateTime initialEnd) {
         var dialog = new EditDialog(window, current == null ? "Add availability" : "Edit availability", "Save");
-        var barbers = dialog.choice("Barber", barber == null ? List.<Barber>of() : List.of(barber),
-                ShopData::barberName, barber == null ? "Choose a barber" : null);
-        barbers.setEnabled(current == null);
+        var barbers = new SearchableChoice<>(dialog, "Barber", ShopData::barberName, "Choose a barber");
+        if (barber != null) barbers.rows(List.of(barber), "Choose a barber", barber);
+        barbers.enabled(current == null);
         if (current == null) {
-            dialog.fetch(window.data.barbers::list, rows -> {
-                EditDialog.choices(barbers, rows, ShopData::barberName, "Choose a barber");
-                if (barber != null) {
-                    int index = rows.indexOf(barber);
-                    if (index >= 0) barbers.setSelectedIndex(index + 1);
-                }
-            });
+            dialog.fetch(window.data.barbers::list, rows -> barbers.rows(rows, "Choose a barber",
+                    rows.stream().filter(item -> item.equals(barber)).findFirst().orElse(null)));
         }
 
         var start = new AvailabilityDateTime("Starts", initial);
@@ -111,7 +111,7 @@ final class AvailabilityDialog {
         };
         start.onChange(recalculate);
         end.onChange(invalidate);
-        barbers.addActionListener(event -> invalidate.run());
+        barbers.onChange(invalidate);
         custom.addChangeListener(event -> recalculate.run());
         duration.addActionListener(event -> {
             dialog.fieldVisible(custom, EditDialog.selected(duration) == 0);
@@ -144,8 +144,8 @@ final class AvailabilityDialog {
         });
     }
 
-    private static Barber selectedBarber(javax.swing.JComboBox<EditDialog.Option<Barber>> choices) {
-        return EditDialog.require(EditDialog.selected(choices), "Choose a barber.");
+    private static Barber selectedBarber(SearchableChoice<Barber> choices) {
+        return EditDialog.require(choices.selected(), "Choose a barber.");
     }
 
     private static int minutes(javax.swing.JComboBox<EditDialog.Option<Integer>> choices, JSpinner custom) {

@@ -97,3 +97,10 @@ Visual checks used Linux/Xvfb. All-time views remain unpaginated, and slot selec
 - `scripts/verify-foundation.sh --calendar` passed against a disposable PostgreSQL database. The checks cover day boundaries, arbitrary durations, booking preselection, stale intervals, atomic rollback, barber changes, history protection, search, scrolling, empty states, and exact timestamp edits.
 - `scripts/verify-foundation.sh --database` passed all six native PostgreSQL integration groups. It verified the original seed data, scheduling rules, transaction behavior, concurrent writes, and reconnect.
 - Linux/Xvfb captured the calendar at 980×620 and 1440×900 and the availability batch preview. [Screenshots](screenshots/v1.0.4-phase1/README.md)
+
+# v1.0.4 phase 2 progress
+
+- Added service-first booking, filtered eligible barbers and compatible slots, and made the Calendar booking path preserve its selected interval. Write transactions confirm the displayed offering identity, prices, and slot.
+- Added clearable searches and searchable selectors. Financial report search filters the breakdown while the totals continue to represent the date range.
+- Maven clean verification and the native PostgreSQL `--calendar`, `--database`, `--quality-data`, `--qa`, `--managed`, and `--local-config` suites passed. The QA suite includes Swing and business workflows. The calendar suite covers keyboard interaction, service-first filtering, stale selections and pricing, batch rollback, and barber lifecycle.
+- Captured the calendar and booking and availability dialogs at compact and standard sizes under Linux/Xvfb. [Screenshots](screenshots/v1.0.4/README.md)

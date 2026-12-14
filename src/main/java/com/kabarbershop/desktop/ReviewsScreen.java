@@ -50,7 +50,7 @@ final class ReviewsScreen extends Screen {
                         EditDialog.confirm(window, "Delete review", "Delete the review for "
                                 + row.appointment.customer() + "?", "Delete review",
                                 () -> data.reviewService.deleteReview(row.review.id()))), details,
-                Controls.field("Search", search)));
+                Controls.search("Search", search)));
         Controls.onText(search, this::filter);
         body.add(Controls.split(Controls.section("Customer reviews", reviews),
                 Controls.section("Average barber ratings", ratings), 0.72, 16), BorderLayout.CENTER);

@@ -37,11 +37,12 @@ public final class CalendarIntegration {
     public static void main(String[] args) throws Exception {
         var directory = Files.createDirectories(Path.of(args[0]));
         SwingUtilities.invokeLater(() -> DesktopWindow.open(
-                Clock.fixed(Instant.parse("2026-12-01T06:30:00Z"), Format.SHOP_ZONE)));
+                Clock.fixed(Instant.parse("2026-12-01T06:30:12Z"), Format.SHOP_ZONE)));
         await("Calendar fixture connected", () -> frame() != null && hasLabel(frame(), "Connected to PostgreSQL"));
         var ui = new DesktopIntegration(edt(DesktopIntegration::frame), directory);
         try {
             databaseChecks();
+            bookingAndSearch(ui);
             uiChecks(ui);
         } finally {
             edt(() -> { for (var window : java.awt.Window.getWindows()) window.dispose(); return null; });
@@ -80,6 +81,21 @@ public final class CalendarIntegration {
         reject("time slot changed", () -> data.scheduler.deleteAvailability(existing));
         check(data.availability.find(afterEdit.id()).orElseThrow().equals(afterEdit), "Stale update preserved the newer window");
 
+        var transientBarber = data.catalog.createBarber("Temporary", "Calendar", "555041099");
+        var original = data.catalog.createService("Temporary original service", 20);
+        var replacement = data.catalog.createService("Temporary replacement service", 20);
+        var shown = data.catalog.createOffering(transientBarber.id(), original.id(), java.math.BigDecimal.TEN,
+                java.math.BigDecimal.ZERO);
+        var temporarySlot = data.scheduler.createAvailability(transientBarber.id(), date.atTime(9, 0), date.atTime(9, 30));
+        data.catalog.deleteOffering(shown.id());
+        var reused = data.catalog.createOffering(transientBarber.id(), replacement.id(), shown.price(), shown.commissionRate());
+        check(shown.id() == reused.id(), "Legacy allocation reuses the highest deleted assignment ID");
+        reject("assignment changed", () -> data.scheduler.book(1, shown, temporarySlot,
+                com.kabarbershop.model.BookingChannel.ONSITE));
+        data.catalog.deleteBarber(transientBarber.id());
+        data.catalog.deleteService(original.id());
+        data.catalog.deleteService(replacement.id());
+
         LocalDateTime starts = DAY.atTime(16, 0);
         for (int minutes : List.of(15, 20, 25, 30, 45, 60, 90, 120, 37)) {
             List<Window> planned = AvailabilityDialog.buildBatch(starts, starts.plusMinutes(2L * minutes + 2), minutes);
@@ -95,6 +111,75 @@ public final class CalendarIntegration {
         data.scheduler.createAvailability(5, DAY.atTime(11, 0), DAY.atTime(11, 25));
     }
 
+    private static void bookingAndSearch(DesktopIntegration ui) throws Exception {
+        final String title = "New appointment";
+        var data = new ShopData(new Database());
+        var unassigned = data.catalog.createService("Unassigned calendar service", 15);
+        ui.navigate(DesktopWindow.Route.APPOINTMENTS);
+        ui.rows("Appointments table", 8);
+        ui.showDialog(title, title);
+        await("Customer choices are ready", () -> ((JComboBox<?>) named(dialog(title), "Customer")).isEnabled());
+        check(edt(() -> !((JComboBox<?>) named(dialog(title), "Barber")).isEnabled()), "Service must precede barber");
+        edt(() -> { ((JTextField) named(dialog(title), "Search customer")).setText("aHMaD"); return null; });
+        check(edt(() -> ((JComboBox<?>) named(dialog(title), "Customer")).getItemCount() == 2), "Case-insensitive customer search");
+        edt(() -> { ((JTextField) named(dialog(title), "Search customer")).setText("0599111222"); return null; });
+        choose(title, "Customer", "Ahmad Hassan");
+        edt(() -> { ((javax.swing.AbstractButton) named(dialog(title), "Clear search customer")).doClick(0); return null; });
+        check(edt(() -> ((JComboBox<?>) named(dialog(title), "Customer")).getItemCount() == 6), "Clear restores the customer directory");
+        choose(title, "Service", "Unassigned calendar service");
+        await("Service without assignments has an empty eligible-barber list", () ->
+                ((JComboBox<?>) named(dialog(title), "Barber")).getSelectedItem().toString().contains("No barber"));
+        edt(() -> { ((JTextField) named(dialog(title), "Search service")).setText("bEaRd tRiM"); return null; });
+        choose(title, "Service", "Beard Trim");
+        await("Only the assigned barber appears", () -> ((JComboBox<?>) named(dialog(title), "Barber")).getItemCount() == 2);
+        edt(() -> { ((JTextField) named(dialog(title), "Search barber")).setText("rAMi"); return null; });
+        choose(title, "Barber", "Rami Haddad");
+        choose(title, "Time slot", "01 Dec 2026 · 09:30");
+        ui.captureDialog(edt(() -> dialog(title)), "booking-service-first.png");
+        var offering = data.offerings.find(2).orElseThrow();
+        data.catalog.updateOfferingPricing(offering.id(), offering.price().add(java.math.BigDecimal.ONE), offering.commissionRate());
+        ui.dialogButton(title, "Confirm booking");
+        await("Stale quote rejected in the write transaction", () -> components(dialog(title))
+                .filter(JTextArea.class::isInstance).map(JTextArea.class::cast)
+                .anyMatch(area -> area.getText().contains("Pricing changed")));
+        data.catalog.updateOfferingPricing(offering.id(), offering.price(), offering.commissionRate());
+        ui.dialogButton(title, "Cancel");
+        data.catalog.deleteService(unassigned.id());
+
+        ui.navigate(DesktopWindow.Route.AVAILABILITY);
+        await("Availability loaded", () -> ui.table("Availability windows") != null);
+        ui.showDialog(ADD, ADD);
+        check(edt(() -> ((JFormattedTextField) named(dialog(ADD), "Starts time")).getText().equals("08:31")),
+                "Fresh availability starts on the next shop minute");
+        ui.dialogButton(ADD, "Cancel");
+        ui.set("Search availability", "rAMi");
+        await("Availability search limits visible rows", () -> {
+            var table = ui.table("Availability windows");
+            if (table == null || table.getRowCount() == 0) return false;
+            for (int row = 0; row < table.getRowCount(); row++) {
+                if (!table.getValueAt(row, 0).toString().contains("Rami")) return false;
+            }
+            return true;
+        });
+        ui.set("Search availability", "");
+
+        ui.navigate(DesktopWindow.Route.REPORTS);
+        ui.rows("Revenue breakdown", 5);
+        ui.set("Search breakdown", "rAMi");
+        ui.rows("Revenue breakdown", 1);
+        check(edt(() -> hasLabel(ui.frame, "ILS 113.00")), "Breakdown filters leave date-range totals intact");
+
+        ui.navigate(DesktopWindow.Route.SERVICES);
+        ui.rows("Service catalog", 5);
+        ui.selectFirst("Service catalog");
+        ui.showDialog("Assign to barber", "Assign service");
+        await("Assignment directory loads", () -> ((JComboBox<?>) named(dialog("Assign service"), "Barber")).getItemCount() == 6);
+        edt(() -> { ((JTextField) named(dialog("Assign service"), "Search barber")).setText("rAMI"); return null; });
+        check(edt(() -> ((JComboBox<?>) named(dialog("Assign service"), "Barber")).getItemCount() == 2),
+                "Assignment selector filters by barber name");
+        ui.dialogButton("Assign service", "Cancel");
+    }
+
     private static void uiChecks(DesktopIntegration ui) throws Exception {
         ui.navigate(DesktopWindow.Route.APPOINTMENTS);
         ui.rows("Appointments table", 8);
@@ -105,23 +190,38 @@ public final class CalendarIntegration {
         edt(() -> { ui.frame.setBounds(0, 0, 980, 620); ui.frame.validate(); return null; });
         ui.capture(ui.frame, "calendar-980x620.png", 980, 620);
 
-        edt(() -> { interval(ui.frame, "Rami Haddad · Booked · Ahmad Hassan").requestFocusInWindow(); return null; });
+        edt(() -> { ui.frame.toFront(); ui.frame.requestFocus(); return null; });
+        await("Booked interval has keyboard focus", () -> {
+            var booked = interval(ui.frame, "Rami Haddad · Booked · Ahmad Hassan");
+            if (booked.isFocusOwner()) return true;
+            booked.requestFocusInWindow();
+            return false;
+        });
         var robot = new Robot();
+        robot.waitForIdle();
         robot.keyPress(KeyEvent.VK_SPACE);
         robot.keyRelease(KeyEvent.VK_SPACE);
         await("Keyboard opens the booked details", () -> dialog("Appointment #1") != null);
         edt(() -> { dialog("Appointment #1").dispose(); return null; });
 
+        activate(ui.frame, "Rami Haddad · Booked · Omar Khaled");
+        await("Upcoming details offer management actions", () -> dialog("Appointment #7") != null
+                && button(dialog("Appointment #7"), "Reschedule").isEnabled()
+                && button(dialog("Appointment #7"), "Mark not attended").isEnabled());
+        edt(() -> { dialog("Appointment #7").dispose(); return null; });
         activate(ui.frame, "Rami Haddad · Available · 09:30");
         await("Available interval opens a booking with a preselected barber", () -> dialog("New appointment") != null
                 && ((JComboBox<?>) named(dialog("New appointment"), "Barber")).getSelectedItem().toString().contains("Rami Haddad"));
         check(edt(() -> ((JComboBox<?>) named(dialog("New appointment"), "Time slot"))
                 .getSelectedItem().toString().contains("09:30")), "The requested slot is preselected");
         choose("New appointment", "Customer", "Ahmad Hassan");
-        choose("New appointment", "Service offering", "Beard Trim");
+        choose("New appointment", "Service", "Beard Trim");
         await("Compatibility checks keep the requested slot selected", () ->
                 button(dialog("New appointment"), "Confirm booking").isEnabled()
                 && ((JComboBox<?>) named(dialog("New appointment"), "Time slot")).getSelectedItem().toString().contains("09:30"));
+        ui.captureDialog(edt(() -> dialog("New appointment")), "booking-calendar-compact.png");
+        ui.dialogButton("New appointment", "Browse all services");
+        await("Normal service selection is restored", () -> ((JComboBox<?>) named(dialog("New appointment"), "Service")).getItemCount() == 6);
         edt(() -> { dialog("New appointment").dispose(); return null; });
 
         activate(ui.frame, "Rami Haddad · Unavailable · 08:30 – 09:00");

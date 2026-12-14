@@ -117,6 +117,18 @@ public final class CatalogService {
         });
     }
 
+    public BarberService createOffering(Barber barber, Service service, BigDecimal price, BigDecimal commissionRate) {
+        BigDecimal amount = validatePrice(price);
+        BigDecimal rate = validateCommissionRate(commissionRate);
+        return database.write(connection -> {
+            if (!barber.equals(barbers.require(connection, barber.id()))
+                    || !service.equals(services.require(connection, service.id()))) {
+                throw new BusinessException("The barber or service changed. Reopen the assignment and review your choices.");
+            }
+            return offerings.insert(connection, barber.id(), service.id(), amount, rate);
+        });
+    }
+
     public BarberService updateOfferingPricing(int id, BigDecimal price, BigDecimal commissionRate) {
         BigDecimal amount = validatePrice(price);
         BigDecimal rate = validateCommissionRate(commissionRate);

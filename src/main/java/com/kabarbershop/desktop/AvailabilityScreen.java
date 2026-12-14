@@ -23,6 +23,7 @@ final class AvailabilityScreen extends Screen {
     }
     private record Snapshot(List<Barber> barbers, List<Slot> slots) {}
 
+    private final javax.swing.JTextField search = Controls.input("Search availability", 14);
     private final JComboBox<BarberChoice> barber = new JComboBox<>();
     private final Controls.Range dates = new Controls.Range();
     private final DataTable<Slot> slots = new DataTable<>("Availability windows",
@@ -54,8 +55,10 @@ final class AvailabilityScreen extends Screen {
                         EditDialog.confirm(window, "Delete availability", "Delete this window for "
                                 + row.barberName() + "? Windows referenced by appointment history are protected.",
                                 "Delete availability", () -> data.scheduler.deleteAvailability(row.availability)))),
-                dates.toolbar(this::error, this::refresh, Controls.field("Barber", barber))));
+                dates.toolbar(this::error, this::refresh, Controls.field("Barber", barber)),
+                Controls.toolbar(Controls.search("Search", search))));
         slots.setEmptyMessage("No availability windows match this selection.");
+        Controls.onText(search, this::filter);
         body.add(slots, BorderLayout.CENTER);
     }
 
@@ -79,7 +82,14 @@ final class AvailabilityScreen extends Screen {
                 populating = false;
             }
             slots.setRows(result.slots);
+            filter();
         });
+    }
+
+    private void filter() {
+        slots.filter(row -> Controls.matches(search, row.barberName() + " "
+                + FormActions.timeText(row.availability.start()) + " "
+                + FormActions.timeText(row.availability.end()) + " " + row.occupancy));
     }
 
     private Snapshot loadSlots(Integer id, DateRange range) {

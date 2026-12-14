@@ -52,29 +52,29 @@ final class CatalogDialogs {
 
     static void assign(DesktopWindow window, Barber barber, Service service) {
         var dialog = new EditDialog(window, "Assign service", "Assign");
-        var barbers = dialog.choice("Barber", barber == null ? List.<Barber>of() : List.of(barber),
-                ShopData::barberName, barber == null ? "Choose a barber" : null);
-        var services = dialog.choice("Service", service == null ? List.<Service>of() : List.of(service),
-                Service::name, service == null ? "Choose a service" : null);
-        barbers.setEnabled(barber == null);
-        services.setEnabled(service == null);
+        var barbers = new SearchableChoice<>(dialog, "Barber", ShopData::barberName, "Choose a barber");
+        var services = new SearchableChoice<>(dialog, "Service", Service::name, "Choose a service");
+        if (barber != null) barbers.rows(List.of(barber), "Choose a barber", barber);
+        if (service != null) services.rows(List.of(service), "Choose a service", service);
+        barbers.enabled(barber == null);
+        services.enabled(service == null);
         var amount = dialog.text("Price (ILS)", "");
         var rate = dialog.text("Commission rate (%)", "");
         dialog.hint("Set the price and commission for this barber and service.");
         if (barber == null) {
             dialog.fetch(window.data.barbers::list, rows ->
-                    EditDialog.choices(barbers, rows, ShopData::barberName, "Choose a barber"));
+                    barbers.rows(rows, "Choose a barber", null));
         }
         if (service == null) {
             dialog.fetch(window.data.services::list, rows ->
-                    EditDialog.choices(services, rows, Service::name, "Choose a service"));
+                    services.rows(rows, "Choose a service", null));
         }
         dialog.open(() -> {
-            Barber chosenBarber = EditDialog.require(EditDialog.selected(barbers), "Choose a barber.");
-            Service chosenService = EditDialog.require(EditDialog.selected(services), "Choose a service.");
+            Barber chosenBarber = EditDialog.require(barbers.selected(), "Choose a barber.");
+            Service chosenService = EditDialog.require(services.selected(), "Choose a service.");
             var price = FormActions.decimal(amount.getText(), "Price");
             var commission = FormActions.decimal(rate.getText(), "Commission rate");
-            return () -> window.data.catalog.createOffering(chosenBarber.id(), chosenService.id(), price, commission);
+            return () -> window.data.catalog.createOffering(chosenBarber, chosenService, price, commission);
         });
     }
 

@@ -268,10 +268,10 @@ final class BusinessWorkflows {
         } else {
             choose("New appointment", "Customer", CUSTOMER);
         }
+        choose("New appointment", "Service", SERVICE);
         choose("New appointment", "Barber", BARBER);
-        choose("New appointment", "Service offering", SERVICE);
-        check(edt(() -> ((JComboBox<?>) named(dialog("New appointment"), "Service offering")).getItemCount() == 2),
-                "Only the selected barber's assigned service is available");
+        check(edt(() -> ((JComboBox<?>) named(dialog("New appointment"), "Barber")).getItemCount() == 2),
+                "Only assigned barbers are available for the selected service");
         choose("New appointment", "Time slot", time);
         choose("New appointment", "Booking channel", "Onsite");
     }

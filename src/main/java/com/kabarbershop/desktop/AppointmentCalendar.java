@@ -66,7 +66,7 @@ final class AppointmentCalendar extends JPanel {
                 Theme.button("Previous week", null, false, () -> select(day.minusWeeks(1))),
                 week, Theme.button("Next week", null, false, () -> select(day.plusWeeks(1))),
                 Theme.button("Today", null, false, () -> select(owner.window.shopNow().toLocalDate())),
-                Controls.field("Barber", search)), BorderLayout.NORTH);
+                Controls.search("Barber", search)), BorderLayout.NORTH);
         top.add(weekdays, BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
         add(content, BorderLayout.CENTER);

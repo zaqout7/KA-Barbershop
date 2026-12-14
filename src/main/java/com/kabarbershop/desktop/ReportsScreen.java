@@ -43,6 +43,7 @@ final class ReportsScreen extends Screen {
     private record StatusCount(AppointmentStatus status, long count) {}
     private record Snapshot(RevenueTotals totals, List<RevenueBreakdown> breakdown, Map<AppointmentStatus, Long> counts) {}
 
+    private final javax.swing.JTextField search = Controls.input("Search breakdown", 15);
     private final Controls.Range dates = new Controls.Range();
     private final JComboBox<Group> group = new JComboBox<>(Group.values());
     private final JLabel rangeLabel = Theme.label("All time", 14, Font.BOLD, Theme.OLIVE);
@@ -66,11 +67,14 @@ final class ReportsScreen extends Screen {
         group.setName("Revenue grouping");
         group.getAccessibleContext().setAccessibleName("Revenue grouping");
         group.addActionListener(event -> showBreakdown());
+        Controls.onText(search, this::filterBreakdown);
 
         var left = Theme.clear(new BorderLayout(0, 7));
-        var heading = Theme.clear(new BorderLayout());
+        var heading = Theme.clear(new BorderLayout(0, 5));
         heading.add(Theme.label("Revenue breakdown", 16, Font.BOLD, Theme.CHARCOAL), BorderLayout.WEST);
         heading.add(group, BorderLayout.EAST);
+        heading.add(Controls.toolbar(Controls.search("Filter rows", search),
+                Theme.muted("Totals cover the date range.")), BorderLayout.SOUTH);
         left.add(heading, BorderLayout.NORTH);
         left.add(breakdown, BorderLayout.CENTER);
         var center = Theme.clear(new BorderLayout(0, 14));
@@ -99,9 +103,17 @@ final class ReportsScreen extends Screen {
         });
     }
 
+    private void filterBreakdown() {
+        Group mode = (Group) group.getSelectedItem();
+        breakdown.setEmptyMessage(snapshot.stream().noneMatch(mode::includes)
+                ? "No completed appointments in this period." : "No breakdown rows match the search.");
+        breakdown.filter(row -> Controls.matches(search, row.name()));
+    }
+
     private void showBreakdown() {
         Group mode = (Group) group.getSelectedItem();
         breakdown.setRows(snapshot.stream().filter(mode::includes)
                 .map(row -> new BreakdownRow(mode.nameOf(row), row.totals())).toList());
+        filterBreakdown();
     }
 }

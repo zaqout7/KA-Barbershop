@@ -120,41 +120,57 @@ public final class SchedulingService {
     public Appointment book(int customerId, int offeringId, int availabilityId, BookingChannel channel, Quote accepted) {
         return database.write(connection -> {
             customers.require(connection, customerId);
-            return book(connection, customerId, offeringId, availabilityId, null, channel, accepted);
+            return book(connection, customerId, offeringId, null, availabilityId, null, channel, accepted);
         });
     }
 
     public Appointment book(int customerId, int offeringId, Availability selected, BookingChannel channel, Quote accepted) {
         return database.write(connection -> {
             customers.require(connection, customerId);
-            return book(connection, customerId, offeringId, selected.id(), selected, channel, accepted);
+            return book(connection, customerId, offeringId, null, selected.id(), selected, channel, accepted);
         });
     }
 
     public Appointment bookNewCustomer(String firstName, String lastName, String phone, int offeringId,
                                        int availabilityId, BookingChannel channel, Quote accepted) {
-        return bookNewCustomer(firstName, lastName, phone, offeringId, availabilityId, null, channel, accepted);
+        return bookNewCustomer(firstName, lastName, phone, offeringId, null, availabilityId, null, channel, accepted);
     }
 
     public Appointment bookNewCustomer(String firstName, String lastName, String phone, int offeringId,
                                        Availability selected, BookingChannel channel, Quote accepted) {
-        return bookNewCustomer(firstName, lastName, phone, offeringId, selected.id(), selected, channel, accepted);
+        return bookNewCustomer(firstName, lastName, phone, offeringId, null, selected.id(), selected, channel, accepted);
     }
 
-    private Appointment bookNewCustomer(String firstName, String lastName, String phone, int offeringId,
-                                        int availabilityId, Availability selected, BookingChannel channel, Quote accepted) {
+    public Appointment book(int customerId, BarberService offering, Availability slot, BookingChannel channel) {
         return database.write(connection -> {
-            var customer = CatalogService.insertCustomer(connection, customers, firstName, lastName, phone);
-            return book(connection, customer.id(), offeringId, availabilityId, selected, channel, accepted);
+            customers.require(connection, customerId);
+            return book(connection, customerId, offering.id(), offering, slot.id(), slot, channel, quote(offering));
         });
     }
 
-    private Appointment book(Connection connection, int customerId, int offeringId, int availabilityId,
+    public Appointment bookNewCustomer(String firstName, String lastName, String phone, BarberService offering,
+                                       Availability slot, BookingChannel channel) {
+        return bookNewCustomer(firstName, lastName, phone, offering.id(), offering, slot.id(), slot,
+                channel, quote(offering));
+    }
+
+    private Appointment bookNewCustomer(String firstName, String lastName, String phone, int offeringId,
+                                        BarberService expected, int availabilityId, Availability selected, BookingChannel channel, Quote accepted) {
+        return database.write(connection -> {
+            var customer = CatalogService.insertCustomer(connection, customers, firstName, lastName, phone);
+            return book(connection, customer.id(), offeringId, expected, availabilityId, selected, channel, accepted);
+        });
+    }
+
+    private Appointment book(Connection connection, int customerId, int offeringId, BarberService expected, int availabilityId,
                              Availability selected, BookingChannel channel, Quote accepted) throws SQLException {
         if (channel == null) {
             throw new BusinessException("Choose a booking channel.");
         }
         BarberService offering = offerings.require(connection, offeringId);
+        if (expected != null && (expected.barberId() != offering.barberId() || expected.serviceId() != offering.serviceId())) {
+            throw new BusinessException("The service assignment changed. Refresh the booking choices.");
+        }
         Availability slot = availability.require(connection, availabilityId);
         requireUnchangedSlot(selected, slot);
         validateBooking(connection, customerId, offering, slot, null);

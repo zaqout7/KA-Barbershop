@@ -48,3 +48,7 @@ The partial unique index on `appointment(availability_id)` applies to `upcoming`
 ## Calendar intervals
 
 The calendar selects rows that intersect one shop day, including windows that start before midnight. It clips their presentation to the visible date and gives scheduling operations the original timestamps. Upcoming and completed appointments occupy the full linked slot. Canceled and not-attended appointments remain in the list and release their slots. Barber and availability deletion check appointment history within the existing write transaction.
+
+## Booking selection and report filtering
+
+The desktop loads assignments by service and obtains compatible slots through the scheduling service. The booking transaction compares the assignment identity, slot snapshot, and accepted quote under the database write lock. A removed and recreated assignment can reuse an ID under the original academic schema, so the transaction also checks the barber and service IDs. The report breakdown uses a display filter over the grouped results. Date-range aggregates remain independent of that filter.

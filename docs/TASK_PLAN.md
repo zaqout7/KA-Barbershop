@@ -71,3 +71,9 @@ Publish `rebuild/06-final-release`, verify the remote SHA, and open a pull reque
 - Add native availability date and time fields, slot duration, and a preview for atomic batch saves.
 - Verify the calendar, availability and barber lifecycle against disposable PostgreSQL.
 - Push `update/04-calendar-availability` and open a non-draft PR against `main`.
+
+# v1.0.4 service-first scheduling and release
+
+- Complete service-first selection, searchable controls and calendar appointment actions.
+- Verify atomic scheduling, search, database recovery and both managed and configured startup.
+- Publish the reviewed revision and verify the offline Windows ZIP, JAR, compact academic archive and checksums.
