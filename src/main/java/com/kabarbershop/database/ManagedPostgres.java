@@ -29,6 +29,7 @@ public final class ManagedPostgres {
     private final Path home;
     private final Path data;
     private final Path log;
+    private final Path serverLog;
     private Path bin;
     private FileChannel lockChannel;
     private FileLock lock;
@@ -38,6 +39,7 @@ public final class ManagedPostgres {
         home = settings.directory().resolve("managed-postgres");
         data = home.resolve("data");
         log = home.resolve("postgres.log");
+        serverLog = home.resolve("postgres-server.log");
     }
 
     public synchronized DatabaseSettings connect() {
@@ -128,7 +130,7 @@ public final class ManagedPostgres {
             try (var socket = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
                 port = socket.getLocalPort();
             }
-            if (run("pg_ctl", log, "-D", data.toString(), "-l", log.toString(),
+            if (run("pg_ctl", log, "-D", data.toString(), "-l", serverLog.toString(),
                     "-o", "-p " + port, "-w", "-t", "15", "start") == 0) {
                 ownsServer = true;
                 return port;

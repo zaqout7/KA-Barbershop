@@ -67,8 +67,10 @@ public final class ManagedStartupIntegration {
             throw new AssertionError("Managed PostgreSQL application timed out");
         }
         if (process.exitValue() != 0) {
-            Path log = user.resolve("KA-Barbershop/managed-postgres/postgres.log");
-            if (Files.exists(log)) System.err.println(Files.readString(log));
+            for (String name : new String[]{"postgres.log", "postgres-server.log"}) {
+                Path log = user.resolve("KA-Barbershop/managed-postgres").resolve(name);
+                if (Files.exists(log)) System.err.println(Files.readString(log));
+            }
             throw new AssertionError("Managed startup failed in " + phase);
         }
     }
