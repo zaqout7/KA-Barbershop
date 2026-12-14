@@ -2,8 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-if (($# > 1)) || [[ ${1:-} != '' && $1 != --database && $1 != --desktop && $1 != --business && $1 != --quality-data && $1 != --qa && $1 != --local-config ]]; then
-    printf 'Usage: %s [--database|--desktop|--business|--quality-data|--qa|--local-config]\n' "$0" >&2
+if (($# > 1)) || [[ ${1:-} != '' && $1 != --database && $1 != --desktop && $1 != --business && $1 != --quality-data && $1 != --qa && $1 != --local-config && $1 != --managed ]]; then
+    printf 'Usage: %s [--database|--desktop|--business|--quality-data|--qa|--local-config|--managed]\n' "$0" >&2
     exit 2
 fi
 if [[ -z ${KA_RUNTIME_CLASSPATH:-} ]]; then
@@ -64,6 +64,11 @@ if [[ ${1:-} == --database ]]; then
 fi
 
 export KA_DB_URL="$jdbc_url" KA_DB_USER=postgres KA_DB_PASSWORD="$db_password"
+if [[ ${1:-} == --managed ]]; then
+    xvfb-run --auto-servernum --server-args='-screen 0 1280x800x24' \
+        java -cp "$test_classpath" com.kabarbershop.desktop.ManagedStartupIntegration target/KA-Barbershop.jar
+    exit
+fi
 if [[ ${1:-} == --local-config ]]; then
     xvfb-run --auto-servernum --server-args='-screen 0 1280x800x24' \
         java -cp "$test_classpath" com.kabarbershop.desktop.DatabaseStartupIntegration target/KA-Barbershop.jar

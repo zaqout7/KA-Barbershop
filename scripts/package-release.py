@@ -42,10 +42,28 @@ def package() -> None:
         if b'org.postgresql.Driver' not in driver_service:
             raise SystemExit('The pgJDBC service registration is missing.')
         standalone.getinfo('org/postgresql/Driver.class')
-        dependency_licenses = {
-            'licenses/pgJDBC.txt': standalone.read('META-INF/LICENSE'),
-            'licenses/Checker-Qual.txt': standalone.read('META-INF/LICENSE.txt'),
-        }
+        for resource in ('postgres-windows-x86_64.txz', 'postgres-linux-x86_64.txz'):
+            standalone.getinfo(resource)
+
+    dependency_licenses = {f'licenses/{file.name}': file.read_bytes()
+                           for file in (ROOT / 'distribution' / 'licenses').iterdir()}
+
+    runtime = TARGET / 'windows-java'
+    if os.name == 'nt':
+        run(['jlink', '--add-modules', 'java.se,jdk.crypto.ec,jdk.charsets,jdk.localedata,jdk.unsupported',
+             '--strip-debug', '--no-header-files', '--no-man-pages', '--output', str(runtime)], check=True)
+        # App-local Visual C++ redistributable files supplied by Visual Studio.
+        redist = []
+        for env in ('ProgramFiles', 'ProgramFiles(x86)'):
+            redist.extend(Path(os.environ[env]).glob('Microsoft Visual Studio/*/*/VC/Redist/MSVC/*/x64/Microsoft.VC14*.CRT'))
+        if not redist:
+            raise SystemExit('The Windows build needs the Visual Studio x64 redistributable files.')
+        for dll in max(redist, key=lambda path: tuple(map(int, path.parents[1].name.split('.')))).glob('*.dll'):
+            if not (runtime / 'bin' / dll.name).exists():
+                copyfile(dll, runtime / 'bin' / dll.name)
+        for name in ('java.exe', 'msvcp140.dll', 'vcruntime140.dll'):
+            if not (runtime / 'bin' / name).is_file():
+                raise SystemExit(f'Missing offline Windows runtime file: {name}')
 
     launcher = (ROOT / 'distribution' / 'START.bat').read_bytes().replace(b'\r\n', b'\n')
     files = {
@@ -60,6 +78,9 @@ def package() -> None:
         },
         **dependency_licenses,
     }
+    if os.name == 'nt':
+        files.update({f'java/{path.relative_to(runtime).as_posix()}': path.read_bytes()
+                      for path in runtime.rglob('*') if path.is_file()})
     windows_zip = release / ZIP_NAME
     with ZipFile(windows_zip, 'w') as archive:
         for filename, contents in sorted(files.items()):

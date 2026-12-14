@@ -47,6 +47,9 @@ public final class DesktopWindow extends JFrame {
 
     private final Database database;
     private final LocalDatabaseConfig localConfig = LocalDatabaseConfig.forCurrentUser();
+    private final com.kabarbershop.database.ManagedPostgres managed = new com.kabarbershop.database.ManagedPostgres(localConfig);
+    private boolean managedConnection;
+    private Theme.FlatButton settingsButton;
     private final java.time.Clock clock;
     private final JLabel saved = Theme.muted("");
     final ShopData data;
@@ -82,6 +85,7 @@ public final class DesktopWindow extends JFrame {
         Theme.install();
         DesktopWindow window = new DesktopWindow(database, clock);
         window.useStartupPreferences = useStartupPreferences;
+        window.settingsButton.setVisible(!useStartupPreferences);
         window.setVisible(true);
         window.verify();
     }
@@ -177,13 +181,13 @@ public final class DesktopWindow extends JFrame {
         status.setBorder(Theme.inset(4, 12, 4, 2));
         status.setName("Connection status");
         utilities.add(status, BorderLayout.NORTH);
-        Theme.FlatButton settings = new Theme.FlatButton("Database settings",
+        settingsButton = new Theme.FlatButton("Database settings",
                 new GlyphIcon(Glyph.SETTINGS, Theme.ON_DARK), Theme.CHARCOAL, Theme.ON_DARK, new Color(0x536152));
-        settings.setName("Open database settings");
-        settings.setBorder(Theme.inset(9, 11, 9, 7));
-        settings.setToolTipText("Database settings (Ctrl+,)");
-        settings.addActionListener(event -> openSettings());
-        utilities.add(settings, BorderLayout.SOUTH);
+        settingsButton.setName("Open database settings");
+        settingsButton.setBorder(Theme.inset(9, 11, 9, 7));
+        settingsButton.setToolTipText("Database settings (Ctrl+,)");
+        settingsButton.addActionListener(event -> openSettings());
+        utilities.add(settingsButton, BorderLayout.SOUTH);
         sidebar.add(utilities, BorderLayout.SOUTH);
         return sidebar;
     }
@@ -228,11 +232,15 @@ public final class DesktopWindow extends JFrame {
         } else if (connected) {
             screen.refresh();
         } else {
-            screen.unavailable("Database disconnected", disconnected, true);
+            screen.unavailable("Database disconnected", disconnected, settingsButton.isVisible());
         }
     }
 
     private void verify() {
+        if (managedConnection) {
+            switchConnection(managed::connect, false, database::useVerifiedSession, message -> {});
+            return;
+        }
         if (!useStartupPreferences) {
             switchConnection(() -> {
                 database.verify();
@@ -242,14 +250,27 @@ public final class DesktopWindow extends JFrame {
         }
         switchConnection(() -> {
             DatabaseSettings environment = DatabaseSettings.fromEnvironment();
-            DatabaseSettings settings = environment == null ? localConfig.load().forStartup() : environment;
+            if (environment != null) {
+                Database.verifySettings(environment);
+                return new StartupConnection(environment, false);
+            }
+            var profile = localConfig.load();
+            if ((profile == LocalDatabaseConfig.DEFAULTS || !profile.remember())
+                    && System.getenv("KA_DB_PASSWORD") == null) {
+                return new StartupConnection(managed.connect(), true);
+            }
+            DatabaseSettings settings = profile.forStartup();
             Database.verifySettings(settings);
-            return settings;
-        }, false, settings -> {
-            database.useVerifiedSession(settings);
+            return new StartupConnection(settings, false);
+        }, false, result -> {
+            database.useVerifiedSession(result.settings());
+            managedConnection = result.managed();
+            settingsButton.setVisible(!managedConnection);
             useStartupPreferences = false;
         }, message -> {});
     }
+
+    private record StartupConnection(DatabaseSettings settings, boolean managed) {}
 
     void openSettings() {
         if (openingSettings) return;
@@ -280,6 +301,8 @@ public final class DesktopWindow extends JFrame {
             }
         }, true, result -> {
             database.useVerifiedSession(result.settings());
+            managedConnection = false;
+            settingsButton.setVisible(true);
             useStartupPreferences = false;
             saved.setText(result.notice());
             success.run();
@@ -288,6 +311,7 @@ public final class DesktopWindow extends JFrame {
 
     void useEnvironment(Runnable success, Consumer<String> failure) {
         useStartupPreferences = false;
+        managedConnection = false;
         switchConnection(() -> {
             database.clearSessionSettings();
             database.verify();
