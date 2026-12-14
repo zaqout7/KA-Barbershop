@@ -1,4 +1,4 @@
-# Run KA-Barbershop v1.0.3 from source
+# Run KA-Barbershop v1.0.4 from source
 
 This academic handoff contains the Java source, Maven build, original SQL scripts and EER files, tests, and project documentation. The first Maven build needs access to Maven Central to resolve its dependencies. The application uses the packaged PostgreSQL tools for Windows x64 and Linux x64.
 
@@ -16,3 +16,5 @@ java -jar target/KA-Barbershop.jar
 ```
 
 The managed database lives in the current user's application data folder, outside Maven's build output. Windows users who want an offline launch with Java included can download the release ZIP. [Installation](docs/INSTALLATION.md) · [Database setup](docs/DATABASE_SETUP.md)
+
+Open Appointments to switch between the list and calendar. New bookings start with a customer and service. The calendar can also open booking with a barber and availability interval selected. [User guide](docs/USER_GUIDE.md)

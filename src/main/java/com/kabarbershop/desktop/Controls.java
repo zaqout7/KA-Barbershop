@@ -52,6 +52,28 @@ final class Controls {
         return field;
     }
 
+    static JPanel search(String label, JTextField input) {
+        var panel = Theme.clear(new BorderLayout(4, 0));
+        panel.add(field(label, input), BorderLayout.CENTER);
+        var clear = Theme.button("×", null, false, () -> {
+            input.setText("");
+            input.requestFocusInWindow();
+        });
+        String accessible = "Clear " + input.getName().toLowerCase(java.util.Locale.ROOT);
+        clear.setName(accessible);
+        clear.getAccessibleContext().setAccessibleName(accessible);
+        clear.setToolTipText(accessible);
+        clear.setEnabled(!input.getText().isEmpty() && input.isEnabled());
+        onText(input, () -> clear.setEnabled(!input.getText().isEmpty() && input.isEnabled()));
+        input.addPropertyChangeListener("enabled", event -> clear.setEnabled(!input.getText().isEmpty() && input.isEnabled()));
+        panel.add(clear, BorderLayout.EAST);
+        return panel;
+    }
+
+    static boolean matches(JTextField input, String value) {
+        return value.toLowerCase(java.util.Locale.ROOT).contains(input.getText().strip().toLowerCase(java.util.Locale.ROOT));
+    }
+
     static void onText(JTextField field, Runnable action) {
         field.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent event) { action.run(); }

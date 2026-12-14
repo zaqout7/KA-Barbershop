@@ -21,3 +21,11 @@ Use the sidebar to switch workspaces. Click a row before editing it or opening d
 4. To close a booking, select its upcoming row and choose the relevant status action. Revenue and commissions are realized when you mark the appointment **Completed**.
 
 For date filters, enter `YYYY-MM-DD`. **Through** includes the chosen date. Clear both dates or select **All time** for the full history. For new availability, use `YYYY-MM-DD HH:mm`. Press **Alt+1** through **Alt+8** to switch workspaces, **F5** to refresh, or **Ctrl+,** to open connection settings. Press **Enter** or double-click to open appointment or review details from the relevant table.
+
+## Service-first appointments
+
+In **Appointments → List**, choose **New appointment**. Select an existing customer or switch to **New customer**. Then choose a service, one of its assigned barbers, and a compatible time slot. Use **Find** beside a selector to narrow its choices by name, or by phone for customers. Review the quoted price and commission before confirming.
+
+In **Calendar**, choose a day from the week strip. Selecting an available interval keeps its barber and full interval and limits services to those that fit. **Browse all services** returns to the standard booking flow. Selecting an upcoming booking exposes reschedule and status actions. Completed bookings show their details. Use **Include historical slots** for an intentional booking in the past.
+
+In **Financial reports**, **Filter rows** searches the breakdown. The totals and status counts still cover the applied date range.

@@ -15,10 +15,15 @@ import javax.swing.KeyStroke;
 
 final class RecordDialog {
     record Field(String label, String value) {}
+    record Action(String label, Runnable run) {}
 
     private RecordDialog() {}
 
     static void show(DesktopWindow owner, String title, List<Field> fields, String notes) {
+        show(owner, title, fields, notes, List.of());
+    }
+
+    static void show(DesktopWindow owner, String title, List<Field> fields, String notes, List<Action> actions) {
         var dialog = new JDialog(owner, title, true);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         JPanel root = new JPanel(new BorderLayout(0, 14));
@@ -57,7 +62,13 @@ final class RecordDialog {
         }
         root.add(contents, BorderLayout.CENTER);
         var close = Theme.button("Close", null, true, dialog::dispose);
-        root.add(Controls.toolbar(close), BorderLayout.SOUTH);
+        var controls = Controls.toolbar();
+        for (Action action : actions) controls.add(Theme.button(action.label(), null, false, () -> {
+            dialog.dispose();
+            action.run().run();
+        }));
+        controls.add(close);
+        root.add(controls, BorderLayout.SOUTH);
         dialog.setContentPane(root);
         dialog.getRootPane().setDefaultButton(close);
         dialog.getRootPane().registerKeyboardAction(event -> dialog.dispose(), KeyStroke.getKeyStroke("ESCAPE"),

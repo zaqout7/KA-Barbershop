@@ -44,8 +44,8 @@ final class BarbersScreen extends Screen {
                 FormActions.selection("Delete barber", directory, row -> true, row ->
                         EditDialog.confirm(window, "Delete barber", "Delete " + ShopData.barberName(row)
                                 + "? This also removes unreferenced service assignments and availability.", "Delete barber",
-                                () -> data.catalog.deleteBarber(row.id()))),
-                Controls.field("Search", search)),
+                                () -> data.catalog.deleteBarber(row))),
+                Controls.search("Search", search)),
                 Controls.toolbar(
                         FormActions.selection("Assign service", directory, row -> true, row -> CatalogDialogs.assign(window, row, null)),
                         FormActions.selection("Edit pricing", offerings, row -> true, row -> CatalogDialogs.pricing(window, row.pricing())),

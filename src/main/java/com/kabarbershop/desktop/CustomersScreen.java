@@ -32,7 +32,7 @@ final class CustomersScreen extends Screen {
                         EditDialog.confirm(window, "Delete customer", "Delete " + name(row)
                                 + "? Customers with appointment history are protected.", "Delete customer",
                                 () -> data.catalog.deleteCustomer(row.id()))),
-                Controls.field("Search", search)));
+                Controls.search("Search", search)));
         directory.setEmptyMessage("No customers match the search.");
         history.setEmptyMessage("Select a customer to view their appointments.");
         directory.onSelection(this::showHistory);
