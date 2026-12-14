@@ -150,7 +150,10 @@ public final class DatabaseStartupIntegration {
         var ui = new DesktopIntegration(edt(DesktopIntegration::frame), Path.of("."));
         if (mode.equals("remember") || mode.equals("forget")) {
             await("Ready for manual settings", () -> hasLabel(ui.frame, "Database disconnected"));
-            ui.showDialog(DIALOG, DIALOG);
+            javax.swing.SwingUtilities.invokeLater(() ->
+                    ui.frame.getRootPane().getActionMap().get("settings").actionPerformed(
+                            new java.awt.event.ActionEvent(ui.frame, java.awt.event.ActionEvent.ACTION_PERFORMED, "settings")));
+            await("Manual settings opened from the shortcut", () -> dialog(DIALOG) != null);
             edt(() -> {
                 var form = dialog(DIALOG);
                 ((JTextField) named(form, "Database URL")).setText(System.getenv("KA_TEST_DB_URL"));
