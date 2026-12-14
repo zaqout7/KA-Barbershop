@@ -56,6 +56,10 @@
                     <include>insertStatments.sql</include>
                 </includes>
             </resource>
+            <resource>
+                <directory>${project.basedir}/distribution/licenses</directory>
+                <targetPath>licenses</targetPath>
+            </resource>
         </resources>
         <plugins>
             <plugin>
