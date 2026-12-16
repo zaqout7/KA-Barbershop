@@ -33,14 +33,19 @@ public final class CatalogService {
 
     static Customer insertCustomer(Connection connection, CustomerDao customers,
                                    String firstName, String lastName, String phone) throws SQLException {
+        String number = requiredText("Phone number", phone, 15);
+        customers.requireUnusedPhone(connection, number, null);
         return customers.insert(connection, requiredText("First name", firstName, 50),
-                requiredText("Last name", lastName, 50), requiredText("Phone number", phone, 15));
+                requiredText("Last name", lastName, 50), number);
     }
 
     public Customer updateCustomer(int id, String firstName, String lastName, String phone) {
-        return database.write(connection -> customers.update(connection, id,
-                requiredText("First name", firstName, 50), requiredText("Last name", lastName, 50),
-                requiredText("Phone number", phone, 15)));
+        return database.write(connection -> {
+            String number = requiredText("Phone number", phone, 15);
+            customers.requireUnusedPhone(connection, number, id);
+            return customers.update(connection, id, requiredText("First name", firstName, 50),
+                    requiredText("Last name", lastName, 50), number);
+        });
     }
 
     public void deleteCustomer(int id) {

@@ -62,7 +62,7 @@ final class BusinessWorkflows {
         ui.showDialog("Add customer", "Add customer");
         fill("Add customer", Map.of("First name", "Temporary", "Last name", "Customer", "Phone number", PHONE));
         ui.dialogButton("Add customer", "Save");
-        feedback("Add customer", "already exists");
+        feedback("Add customer", "already belongs");
         fill("Add customer", Map.of("Phone number", "0103000002"));
         save("Add customer", "Save");
         ui.rows("Customer records", 7);
@@ -77,6 +77,7 @@ final class BusinessWorkflows {
         ui.navigate(DesktopWindow.Route.BARBERS);
         ui.rows("Barber records", 5);
         ui.showDialog("Add barber", "Add barber");
+        ui.dialogButton("Add barber", "Generate 30 days of working hours");
         saveContact("Add barber", "Workflow", "Barber", "0103000003");
         ui.rows("Barber records", 6);
         select("Barber records", "Workflow Barber");
@@ -85,6 +86,8 @@ final class BusinessWorkflows {
         ui.showDialog("Add barber", "Add barber");
         saveContact("Add barber", "Temporary", "Barber", "0103000006");
         ui.rows("Barber records", 7);
+        var scheduled = data.barbers.search("Temporary Barber").getFirst();
+        check(!data.availability.byBarber(scheduled.id(), DateRange.allTime(), false).isEmpty(), "New barber got working hours");
         select("Barber records", "Temporary Barber");
         confirm("Delete barber");
         ui.rows("Barber records", 6);
@@ -264,7 +267,7 @@ final class BusinessWorkflows {
     private void newBooking(boolean newCustomer, String time, String phone) throws Exception {
         ui.showDialog("New appointment", "New appointment");
         if (newCustomer) {
-            choose("New appointment", "Customer type", "New customer");
+            ui.dialogButton("New appointment", "New customer");
             fill("New appointment", Map.of("First name", "Integrated", "Last name", "Guest", "Phone number", phone));
         } else {
             choose("New appointment", "Customer", CUSTOMER);
@@ -274,7 +277,7 @@ final class BusinessWorkflows {
         check(edt(() -> ((JComboBox<?>) named(dialog("New appointment"), "Barber")).getItemCount() == 2),
                 "Only assigned barbers are available for the selected service");
         choose("New appointment", "Time slot", time);
-        choose("New appointment", "Booking channel", "Onsite");
+
     }
 
     private void reviewsAndRestart() throws Exception {
@@ -339,10 +342,15 @@ final class BusinessWorkflows {
     }
 
     private void fill(String title, Map<String, String> values) throws Exception {
-        edt(() -> {
-            for (String field : List.of("Starts", "Ends")) {
-                if (values.containsKey(field)) CalendarIntegration.setDateTime(dialog(title), field, FormActions.time(values.get(field), field));
+        for (String field : List.of("Starts", "Ends")) {
+            if (values.containsKey(field)) {
+                edt(() -> {
+                    CalendarIntegration.setDateTime(dialog(title), field, FormActions.time(values.get(field), field));
+                    return null;
+                });
             }
+        }
+        edt(() -> {
             values.forEach((field, value) -> {
                 if (!field.equals("Starts") && !field.equals("Ends"))
                     ((JTextComponent) named(dialog(title), field)).setText(value);
