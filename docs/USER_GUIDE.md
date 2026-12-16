@@ -15,17 +15,19 @@ Use the sidebar to switch workspaces. Click a row before editing it or opening d
 
 ## Book an appointment
 
-1. Choose **New appointment** and select an existing customer or enter a new customer's details.
-2. Select the barber, their service offering, a compatible slot, and **Phone** or **Onsite**. The default list shows current and future slots. Select **Include historical slots** for an intentional past-date booking.
-3. Review the price and commission, then choose **Confirm booking**. If another operator books the slot or changes its time or pricing, refresh the choices and confirm the updated details.
-4. To close a booking, select its upcoming row and choose the relevant status action. Revenue and commissions are realized when you mark the appointment **Completed**.
+1. In **Appointments**, choose **New appointment** from Calendar or List. Select an existing customer or switch to **New customer**. Type directly in the customer, service, or barber selection to search. Customer search also accepts phone numbers. Use the arrow keys and Enter to choose a match.
+2. Select the service, an assigned barber, and a compatible slot. When a field has one valid choice, the form fills it in. The channel starts at **Onsite** and can be changed to **Phone**.
+3. Review the slot, price, and commission, then choose **Confirm booking**. Open **Advanced options** to include historical slots or refresh after a slot or price changes.
+4. Select an upcoming appointment in **List** or **Calendar** to manage its status. Revenue and commissions are realized when you mark the appointment **Completed**.
 
-For date filters, enter `YYYY-MM-DD`. **Through** includes the chosen date. Clear both dates or select **All time** for the full history. For new availability, use `YYYY-MM-DD HH:mm`. Press **Alt+1** through **Alt+8** to switch workspaces, **F5** to refresh, or **Ctrl+,** to open connection settings. Press **Enter** or double-click to open appointment or review details from the relevant table.
+Appointments opens on today's calendar in Asia/Hebron. Select a day in the week strip or use **Today** to return to the current day. Selecting an available interval opens booking with that barber and interval filled in. **Browse all services** returns to the standard booking flow. Select an occupied interval to open its details and available actions, or select a gap to add availability. Each appointment reserves its entire availability window.
 
-## Service-first appointments
+## Availability and working hours
 
-In **Appointments → List**, choose **New appointment**. Select an existing customer or switch to **New customer**. Then choose a service, one of its assigned barbers, and a compatible time slot. Use **Find** beside a selector to narrow its choices by name, or by phone for customers. Review the quoted price and commission before confirming.
+Use the date and time controls to enter one window. The start defaults to the next shop minute when there are seconds remaining, and a calendar selection supplies both ends. Select a preset duration or enter a custom number of minutes. You can also adjust **Ends** directly.
 
-In **Calendar**, choose a day from the week strip. Selecting an available interval keeps its barber and full interval and limits services to those that fit. **Browse all services** returns to the standard booking flow. Selecting an upcoming booking exposes reschedule and status actions. Completed bookings show their details. Use **Include historical slots** for an intentional booking in the past.
+Select **Create a batch from working hours** to split the **Selected interval** or repeat the same hours for **Today**, **This week**, **Next week**, or a **Custom range**. Weeks run Monday through Sunday. Clear individual weekdays to skip them. Repeated hours that end before their start finish the following day. The form shows the number of slots and any unused time as you edit. Review the summary and choose **Save** once. An overlap on any day rejects the entire batch.
+
+For table date filters, enter a date as `YYYY-MM-DD`. **Through** includes the chosen date. Press **Alt+1** through **Alt+8** to switch workspaces, **F5** to refresh, or **Ctrl+,** to open connection settings. Press **Enter** or double-click to open appointment or review details from the relevant table.
 
 In **Financial reports**, **Filter rows** searches the breakdown. The totals and status counts still cover the applied date range.

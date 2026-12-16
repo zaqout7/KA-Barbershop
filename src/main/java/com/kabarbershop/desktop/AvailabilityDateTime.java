@@ -22,12 +22,31 @@ final class AvailabilityDateTime extends JPanel {
     AvailabilityDateTime(String name, LocalDateTime initial) {
         super(new GridLayout(1, 2, 6, 0));
         setOpaque(false);
-        date = spinner(name + " date", initial.toLocalDate(), LocalDate::parse, value -> value.plusDays(1),
-                value -> value.minusDays(1));
+        date = dateSpinner(name + " date", initial.toLocalDate());
         time = spinner(name + " time", initial.toLocalTime(), LocalTime::parse, value -> value.plusMinutes(5),
                 value -> value.minusMinutes(5));
         add(date);
         add(time);
+    }
+
+    static JSpinner dateSpinner(String name, LocalDate initial) {
+        return spinner(name, initial, LocalDate::parse, value -> value.plusDays(1), value -> value.minusDays(1));
+    }
+
+    static LocalDate committedDate(JSpinner spinner) {
+        try {
+            spinner.commitEdit();
+            return (LocalDate) spinner.getValue();
+        } catch (ParseException error) {
+            throw new IllegalArgumentException(error.getMessage());
+        }
+    }
+
+    void dateVisible(boolean show) {
+        if (show && date.getParent() == null) add(date, 0);
+        if (!show && date.getParent() != null) remove(date);
+        revalidate();
+        repaint();
     }
 
     private static <T> JSpinner spinner(String name, T initial, Function<String, T> parse,

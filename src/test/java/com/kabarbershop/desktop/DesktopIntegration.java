@@ -112,6 +112,7 @@ public final class DesktopIntegration {
         await("Completed overview totals", () -> hasLabel(frame, "ILS 113.00") && hasLabel(frame, "ILS 49.20"));
 
         keyboard(KeyEvent.VK_ALT, KeyEvent.VK_2);
+        selectAppointmentList();
         rows("Appointments table", 8);
         edt(() -> {
             table("Appointments table").getRowSorter().toggleSortOrder(6);
@@ -207,6 +208,7 @@ public final class DesktopIntegration {
             setWindowSize(size[0], size[1]);
             for (View view : VIEWS) {
                 navigate(view.route);
+                if (view.route == DesktopWindow.Route.APPOINTMENTS) selectAppointmentList();
                 rows(view.table, view.rows);
                 if (view.details != null) {
                     rows(view.details, view.detailRows);
@@ -227,6 +229,7 @@ public final class DesktopIntegration {
         setWindowSize(980, 620);
         for (View view : VIEWS) {
             navigate(view.route);
+            if (view.route == DesktopWindow.Route.APPOINTMENTS) selectAppointmentList();
             rows(view.table, view.rows);
             if (view.details != null) {
                 rows(view.details, view.detailRows);
@@ -237,7 +240,7 @@ public final class DesktopIntegration {
                 return rect.width > 100 && rect.height > 30 && frame.getBounds().contains(rect);
             }), "Usable table viewport at 980×620 for " + view.route.label);
         }
-        navigate(DesktopWindow.Route.APPOINTMENTS);
+        appointmentList();
         rows("Appointments table", 8);
         check(edt(() -> ((javax.swing.JScrollPane) SwingUtilities.getAncestorOfClass(
                 javax.swing.JScrollPane.class, table("Appointments table"))).getHorizontalScrollBar().isVisible()),
@@ -276,7 +279,7 @@ public final class DesktopIntegration {
         dialogButton("Database settings", "Connect");
         await("Settings accepted and closed", () -> dialog("Database settings") == null);
         rows("Recent appointments", 8);
-        navigate(DesktopWindow.Route.APPOINTMENTS);
+        appointmentList();
         rows("Appointments table", 8);
         click("Refresh");
         rows("Appointments table", 8);
@@ -315,6 +318,17 @@ public final class DesktopIntegration {
         rows("Revenue breakdown", 5);
         await("Revenue visible after reconnection", () -> hasLabel(frame, "ILS 63.80"));
         System.out.println("PASS server outage clears live figures and retry reloads them after restart.");
+    }
+
+    void appointmentList() throws Exception {
+        navigate(DesktopWindow.Route.APPOINTMENTS);
+        selectAppointmentList();
+    }
+
+    void selectAppointmentList() throws Exception {
+        await("Appointment view controls are available", () -> visible(frame, AbstractButton.class)
+                .anyMatch(button -> "List".equals(button.getText())));
+        click("List");
     }
 
     void navigate(DesktopWindow.Route view) throws Exception {

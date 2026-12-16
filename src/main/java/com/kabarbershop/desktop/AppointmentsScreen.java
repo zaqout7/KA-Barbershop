@@ -71,16 +71,21 @@ final class AppointmentsScreen extends Screen {
         filters.add(dates.toolbar(this::error, this::refresh));
         listControls = filters;
         calendar = new AppointmentCalendar(this);
-        showView(false);
+        showView(true);
     }
 
     private void showView(boolean showCalendar) {
         calendarSelected = showCalendar;
         error("");
         var choices = Theme.clear(new BorderLayout(0, 6));
-        choices.add(Controls.toolbar(Theme.button("List", null, !showCalendar, () -> switchView(false)),
-                Theme.button("Calendar", null, showCalendar, () -> switchView(true))), BorderLayout.NORTH);
-        if (!showCalendar) choices.add(listControls, BorderLayout.CENTER);
+        var modes = Controls.toolbar(Theme.button("List", null, !showCalendar, () -> switchView(false)),
+                Theme.button("Calendar", null, showCalendar, () -> switchView(true)));
+        if (showCalendar) {
+            modes.add(Theme.button("New appointment", null, true, () -> new BookingDialog(window).open()));
+        } else {
+            choices.add(listControls, BorderLayout.CENTER);
+        }
+        choices.add(modes, BorderLayout.NORTH);
         addControls(choices);
         body.remove(showCalendar ? table : calendar);
         body.add(showCalendar ? calendar : table, BorderLayout.CENTER);
@@ -90,6 +95,7 @@ final class AppointmentsScreen extends Screen {
 
     private void switchView(boolean showCalendar) {
         if (calendarSelected == showCalendar) return;
+        if (!showCalendar) calendar.cancelPendingAction();
         showView(showCalendar);
         refresh();
     }
