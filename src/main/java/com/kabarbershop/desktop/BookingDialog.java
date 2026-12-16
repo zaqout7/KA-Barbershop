@@ -55,21 +55,34 @@ final class BookingDialog {
         this.requestedSlot = requestedSlot;
         form = new EditDialog(window, "New appointment", "Confirm booking");
         mode = form.choice("Customer type", List.of(CustomerMode.values()), value -> value.label, null);
-        customers = new SearchableChoice<>(form, "Customer", BookingDialog::customerName, "Choose a customer");
+        customers = new SearchableChoice<>(form, "Customer", BookingDialog::customerName, "Choose a customer", true);
         first = form.text("First name", "");
         last = form.text("Last name", "");
         phone = form.text("Phone number", "");
-        services = new SearchableChoice<>(form, "Service", Service::name, "Choose a service");
-        barbers = new SearchableChoice<>(form, "Barber", entry -> ShopData.barberName(entry.barber()), "Choose a service first");
+        services = new SearchableChoice<>(form, "Service", Service::name, "Choose a service", true);
+        barbers = new SearchableChoice<>(form, "Barber", entry -> ShopData.barberName(entry.barber()), "Choose a service first", true);
         slots = form.choice("Time slot", List.<Availability>of(), BookingDialog::slot, "Choose a barber first");
-        channels = form.choice("Booking channel", List.of(BookingChannel.values()), Format::channel, null);
+        channels = form.choice("Booking channel", List.of(BookingChannel.ONSITE, BookingChannel.PHONE), Format::channel, null);
         charges.setName("Booking charges");
         form.field("Booking charges", charges);
         historical.setOpaque(false);
         historical.setName("Include historical slots");
         form.field("Slot options", historical);
         historical.addActionListener(event -> loadSlots());
-        form.extra(Theme.button("Refresh choices", Glyph.REFRESH, false, this::loadDirectory));
+        var refresh = Theme.button("Refresh choices", Glyph.REFRESH, false, this::loadDirectory);
+        boolean pastInterval = requestedSlot != null && requestedSlot.start().isBefore(window.shopNow());
+        var advanced = Theme.button(pastInterval ? "Hide advanced options" : "Advanced options", null, false, () -> {});
+        form.fieldVisible(historical, pastInterval);
+        refresh.setVisible(pastInterval);
+        advanced.addActionListener(event -> {
+            boolean expand = !historical.isVisible();
+            form.fieldVisible(historical, expand);
+            refresh.setVisible(expand);
+            advanced.setText(expand ? "Hide advanced options" : "Advanced options");
+            form.pack();
+        });
+        form.extra(advanced);
+        form.extra(refresh);
         if (requestedSlot != null) {
             var normal = Theme.button("Browse all services", null, false, () -> {
                 this.requestedSlot = null;
@@ -94,6 +107,7 @@ final class BookingDialog {
 
     private void loadDirectory() {
         long request = ++directoryRequest;
+        Availability previousSlot = EditDialog.selected(slots);
         ++barberRequest;
         ++slotRequest;
         directoryReady = false;
@@ -131,7 +145,7 @@ final class BookingDialog {
                 updating = false;
             }
             directoryReady = true;
-            customerChanged();
+            updateCustomer(previousSlot);
         });
     }
 
@@ -151,6 +165,10 @@ final class BookingDialog {
     }
 
     private void customerChanged() {
+        updateCustomer(EditDialog.selected(slots));
+    }
+
+    private void updateCustomer(Availability previousSlot) {
         if (updating || !directoryReady) return;
         customers.enabled(!newCustomer());
         boolean ready = newCustomer() || customers.selected() != null;
@@ -159,10 +177,14 @@ final class BookingDialog {
                 : requestedSlot != null && requestedSlot.start().isBefore(window.shopNow())
                         ? "Enable historical slots to use the selected past interval."
                         : "Choose a service, then a barber and time slot.");
-        loadBarbers();
+        loadBarbers(previousSlot);
     }
 
     private void loadBarbers() {
+        loadBarbers(EditDialog.selected(slots));
+    }
+
+    private void loadBarbers(Availability previousSlot) {
         if (updating || !directoryReady) return;
         long request = ++barberRequest;
         Service service = services.selected();
@@ -185,14 +207,24 @@ final class BookingDialog {
                     AssignedBarber selection = eligible.stream().filter(entry -> pinnedId != null
                             || (previous != null && entry.barber().id() == previous.barber().id()))
                             .findFirst().orElse(null);
-                    barbers.rows(eligible, eligible.isEmpty()
-                            ? "No barber offers this service" : "Choose an eligible barber", selection);
-                    barbers.enabled(pinnedId == null && !eligible.isEmpty());
+                    updating = true;
+                    try {
+                        barbers.rows(eligible, eligible.isEmpty()
+                                ? "No barber offers this service" : "Choose an eligible barber", selection);
+                        barbers.enabled(pinnedId == null && !eligible.isEmpty());
+                    } finally {
+                        updating = false;
+                    }
+                    loadSlots(previousSlot);
                     if (eligible.isEmpty()) form.hint("No eligible barber offers this service. Choose another service.");
                 });
     }
 
     private void loadSlots() {
+        loadSlots(EditDialog.selected(slots));
+    }
+
+    private void loadSlots(Availability previousSlot) {
         if (updating || !directoryReady) return;
         long request = ++slotRequest;
         slotsReady = false;
@@ -220,10 +252,12 @@ final class BookingDialog {
                             rows.isEmpty() ? "No compatible slots" : "Choose a time slot");
                     slotsReady = true;
                     slots.setEnabled(!rows.isEmpty());
-                    if (pinned != null && !rows.isEmpty()) slots.setSelectedIndex(1);
+                    int previous = previousSlot == null ? -1 : rows.indexOf(previousSlot);
+                    if (previous >= 0) slots.setSelectedIndex(previous + 1);
+                    else if (rows.size() == 1) slots.setSelectedIndex(1);
                     form.hint(rows.isEmpty()
                             ? (notBefore == null ? "No compatible slots for this service and customer."
-                                    : "No current or future slots fit this service and customer. Enable historical slots to include past times.")
+                                    : "No current or future slots fit this service and customer. Enable historical slots under Advanced options to include past times.")
                             : "Review the time, booking channel and charges before confirming.");
                     validate();
                 });

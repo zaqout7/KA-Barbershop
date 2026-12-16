@@ -1,69 +1,156 @@
 package com.kabarbershop.desktop;
 
-import java.awt.BorderLayout;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
 import javax.swing.JComboBox;
-import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicComboBoxEditor;
 
-/** A filter beside a standard keyboard-accessible Swing choice. */
+/** An editable Swing choice whose text filters the dropdown by label. */
 final class SearchableChoice<T> {
-    private final JPanel panel = Theme.clear(new BorderLayout(5, 0));
     private final JComboBox<EditDialog.Option<T>> combo = new JComboBox<>();
-    private final JTextField search;
+    private final JTextField input;
     private final Function<T, String> label;
+    private final boolean selectOnlyOption;
     private List<T> rows = List.of();
+    private List<T> matches = List.of();
+    private T selection;
     private String prompt;
     private Runnable change = () -> {};
     private boolean updating;
+    private long revision;
 
     SearchableChoice(EditDialog dialog, String name, Function<T, String> label, String prompt) {
+        this(dialog, name, label, prompt, false);
+    }
+
+    SearchableChoice(EditDialog dialog, String name, Function<T, String> label, String prompt, boolean selectOnlyOption) {
         this.label = label;
         this.prompt = prompt;
+        this.selectOnlyOption = selectOnlyOption;
         combo.setName(name);
         combo.getAccessibleContext().setAccessibleName(name);
         Theme.combo(combo);
         combo.setPrototypeDisplayValue(new EditDialog.Option<>(null, "Choose a compatible selection"));
-        search = Controls.input("Search " + name.toLowerCase(java.util.Locale.ROOT), 9);
-        panel.add(combo, BorderLayout.CENTER);
-        panel.add(Controls.search("Find", search), BorderLayout.EAST);
-        Controls.onText(search, () -> refresh(selected()));
-        combo.addActionListener(event -> { if (!updating) change.run(); });
-        dialog.field(name, panel);
-        refresh(null);
+        combo.setEditable(true);
+        combo.setEditor(new BasicComboBoxEditor() {
+            @Override public void setItem(Object item) {
+                if (updating) return;
+                updating = true;
+                try {
+                    super.setItem(item);
+                } finally {
+                    updating = false;
+                }
+            }
+
+            @Override public Object getItem() {
+                String text = editor.getText().strip();
+                var exact = matches.stream().filter(item -> label.apply(item).equalsIgnoreCase(text)).toList();
+                if (exact.size() == 1) return option(exact.getFirst());
+                if (!text.isEmpty() && matches.size() == 1
+                        && contains(label.apply(matches.getFirst()), text)) return option(matches.getFirst());
+                return combo.getSelectedItem();
+            }
+        });
+        input = (JTextField) combo.getEditor().getEditorComponent();
+        input.setFont(Theme.font(14, java.awt.Font.PLAIN));
+        input.setName("Search " + name.toLowerCase(Locale.ROOT));
+        input.getAccessibleContext().setAccessibleName("Search " + name.toLowerCase(Locale.ROOT));
+        input.addFocusListener(new FocusAdapter() {
+            @Override public void focusGained(FocusEvent event) {
+                if (selection != null || combo.getSelectedIndex() == 0) input.selectAll();
+            }
+        });
+        Controls.onText(input, this::typing);
+        combo.addActionListener(event -> choiceChanged());
+        dialog.field(name, combo);
+        rows(List.of(), prompt, null);
     }
 
-    T selected() { return EditDialog.selected(combo); }
+    T selected() { return selection; }
 
     void onChange(Runnable action) { change = action; }
 
-    void rows(List<T> values, String placeholder, T selection) {
-        rows = values;
+    void rows(List<T> values, String placeholder, T selected) {
+        revision++;
+        rows = List.copyOf(values);
+        matches = rows;
         prompt = placeholder;
-        refresh(selection);
-    }
-
-    void visible(EditDialog dialog, boolean visible) { dialog.fieldVisible(panel, visible); }
-
-    void enabled(boolean enabled) {
-        combo.setEnabled(enabled);
-        search.setEnabled(enabled);
-    }
-
-    private void refresh(T selection) {
-        T before = selected();
-        List<T> visible = rows.stream().filter(item -> Controls.matches(search, label.apply(item))).toList();
+        T choice = selected != null && rows.contains(selected) ? selected
+                : selectOnlyOption && rows.size() == 1 ? rows.getFirst() : null;
         updating = true;
         try {
-            EditDialog.choices(combo, visible, label, visible.isEmpty() && !rows.isEmpty() ? "No matches" : prompt);
-            int index = selection == null ? -1 : visible.indexOf(selection);
-            if (index >= 0) combo.setSelectedIndex(index + 1);
-            combo.setToolTipText(visible.size() + " of " + rows.size() + " choices");
+            EditDialog.choices(combo, rows, label, prompt);
+            combo.setSelectedIndex(choice == null ? 0 : rows.indexOf(choice) + 1);
+            input.setText(choice == null ? prompt : label.apply(choice));
+            resultsHint();
         } finally {
             updating = false;
         }
-        if (!Objects.equals(before, selected())) change.run();
+        select(choice);
+    }
+
+    void visible(EditDialog dialog, boolean visible) { dialog.fieldVisible(combo, visible); }
+
+    void enabled(boolean enabled) {
+        if (!enabled) combo.hidePopup();
+        combo.setEnabled(enabled);
+    }
+
+    private void typing() {
+        if (updating) return;
+        long request = ++revision;
+        SwingUtilities.invokeLater(() -> {
+            if (request != revision || !combo.isEnabled()) return;
+            String text = input.getText().strip();
+            matches = rows.stream().filter(item -> contains(label.apply(item), text)).toList();
+            updating = true;
+            try {
+                EditDialog.choices(combo, matches, label, matches.isEmpty() ? "No matching choices" : prompt);
+                combo.setSelectedIndex(-1);
+                resultsHint();
+            } finally {
+                updating = false;
+            }
+            if (input.isFocusOwner() && combo.isShowing()) combo.showPopup();
+            select(null);
+        });
+    }
+
+    private void choiceChanged() {
+        if (updating) return;
+        int index = combo.getSelectedIndex();
+        if (index < 0) return;
+        T item = combo.getItemAt(index).item();
+        if (matches == rows) {
+            revision++;
+            select(item);
+        } else {
+            rows(rows, prompt, item);
+        }
+    }
+
+    private EditDialog.Option<T> option(T item) { return new EditDialog.Option<>(item, label.apply(item)); }
+
+    private void select(T item) {
+        T previous = selection;
+        selection = item;
+        if (!Objects.equals(previous, item)) change.run();
+    }
+
+    private void resultsHint() {
+        String hint = matches.size() + " of " + rows.size() + " choices. Type to search.";
+        combo.setToolTipText(hint);
+        input.setToolTipText(hint);
+    }
+
+    private static boolean contains(String label, String text) {
+        return label.toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT));
     }
 }

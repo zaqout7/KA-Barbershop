@@ -51,6 +51,7 @@ final class AppointmentCalendar extends JPanel {
     private final JPanel content = Theme.clear(new BorderLayout());
     private LocalDate day;
     private List<CalendarSlot> rows = List.of();
+    private boolean opened;
     private boolean loaded;
     private boolean resetScroll = true;
     private long selectionRequest;
@@ -112,8 +113,20 @@ final class AppointmentCalendar extends JPanel {
         weekdays.repaint();
     }
 
-    void refresh() {
+    void cancelPendingAction() {
         selectionRequest++;
+    }
+
+    void refresh() {
+        cancelPendingAction();
+        if (!opened) {
+            opened = true;
+            LocalDate today = owner.window.shopNow().toLocalDate();
+            if (!day.equals(today)) {
+                day = today;
+                updateWeek();
+            }
+        }
         loaded = false;
         message("Loading " + WEEK_LABEL.format(day) + "…");
         LocalDate requested = day;

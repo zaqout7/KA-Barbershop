@@ -181,7 +181,7 @@ final class BusinessWorkflows {
     }
 
     private void booking() throws Exception {
-        ui.navigate(DesktopWindow.Route.APPOINTMENTS);
+        ui.appointmentList();
         ui.rows("Appointments table", 8);
         newBooking(false, "09:00", "");
         capture("New appointment", "dialog-booking.png");
@@ -210,7 +210,7 @@ final class BusinessWorkflows {
         capture("Edit pricing", "dialog-pricing.png");
         save("Edit pricing", "Save");
 
-        ui.navigate(DesktopWindow.Route.APPOINTMENTS);
+        ui.appointmentList();
         ui.rows("Appointments table", 9);
         select("Appointments table", CUSTOMER);
         ui.showDialog("Reschedule", "Reschedule appointment");
@@ -235,6 +235,7 @@ final class BusinessWorkflows {
         ui.dialogButton("New appointment", "Confirm booking");
         feedback("New appointment", "already has a booking");
         check(data.customers.search("0103000009").isEmpty(), "Failed booking rolled back new customer");
+        ui.dialogButton("New appointment", "Advanced options");
         ui.dialogButton("New appointment", "Refresh choices");
         await("Stale slot removed from the choices", () -> option("New appointment", "Time slot", "11:00") < 0
                 && option("New appointment", "Time slot", "09:00") > 0);
@@ -323,7 +324,7 @@ final class BusinessWorkflows {
         DesktopWindow window = edt(DesktopIntegration::frame);
         try {
             DesktopIntegration restarted = new DesktopIntegration(window, Path.of(args[0]));
-            restarted.navigate(DesktopWindow.Route.APPOINTMENTS);
+            restarted.appointmentList();
             restarted.rows("Appointments table", 11);
             restarted.navigate(DesktopWindow.Route.REPORTS);
             await("Reports persisted across application restart", () -> hasLabel(window, "ILS 90.80"));
