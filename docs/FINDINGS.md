@@ -56,3 +56,9 @@ The desktop loads assignments by service and obtains compatible slots through th
 ## Multi-day working hours
 
 The availability editor generates individual windows for the selected date range and weekdays in Asia/Hebron wall time. An end time earlier than the start crosses midnight. The unused remainder stays free. The existing database transaction rejects overlaps anywhere in the batch and rolls back windows inserted on prior days. The 500-slot limit applies to the whole batch.
+
+## Default schedules and longer reservations
+
+Managed PostgreSQL creates default hours in the same transaction as the private bootstrap marker and the original schema and seed. A restart or upgrade skips the bootstrap write. New-barber schedule creation uses the same transaction as saving the barber. Neither path extends schedules after 30 days. Bulk working hours lock availability, preserve existing records, and insert only the free gaps in bounded JDBC batches with one commit.
+
+A former 30-minute grid could strand a 45-minute service between adjacent free slots. Booking can now join adjacent slots with no appointment history, reserve the shown exact duration, and return the final unused time to availability. The existing write transaction and advisory lock cover the snapshot, assignment, price, conflict and history checks. A previously referenced window can still be booked whole when the existing status rules allow it.

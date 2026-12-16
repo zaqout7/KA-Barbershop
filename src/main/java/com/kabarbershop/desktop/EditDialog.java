@@ -66,9 +66,9 @@ final class EditDialog extends JDialog {
         setContentPane(root);
         getRootPane().setDefaultButton(submit);
         getRootPane().registerKeyboardAction(event -> {
-            if (!saving) {
-                dispose();
-            }
+            var menus = javax.swing.MenuSelectionManager.defaultManager();
+            if (menus.getSelectedPath().length > 0) menus.clearSelectedPath();
+            else if (!saving) dispose();
         }, KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 

@@ -60,7 +60,7 @@ final class BusinessWorkflows {
         saveContact("Edit customer", "Workflow", "Client", PHONE);
 
         ui.showDialog("Add customer", "Add customer");
-        fill("Add customer", Map.of("First name", "Temporary", "Last name", "Customer", "Phone number", PHONE));
+        fill("Add customer", Map.of("First name", "Temporary", "Last name", "Customer", "Phone number", PHONE.substring(0, 4) + "-" + PHONE.substring(4)));
         ui.dialogButton("Add customer", "Save");
         feedback("Add customer", "already belongs");
         fill("Add customer", Map.of("Phone number", "0103000002"));

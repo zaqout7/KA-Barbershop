@@ -51,7 +51,7 @@ public final class CalendarIntegration {
         System.out.println("PASS day bounds, slot lengths, batch rollback, history protection, calendar interactions and lifecycle.");
     }
 
-    private static void databaseChecks() {
+    private static void databaseChecks() throws Exception {
         var data = new ShopData(new Database());
         var one = data.barbers.find(1).orElseThrow();
         var date = DAY.plusDays(3);
@@ -113,7 +113,7 @@ public final class CalendarIntegration {
         data.scheduler.createAvailability(5, DAY.atTime(11, 0), DAY.atTime(11, 25));
     }
 
-    private static void longerReservations(ShopData data) {
+    private static void longerReservations(ShopData data) throws Exception {
         var barber = data.catalog.createBarber("Duration", "Test", "555041098");
         var service = data.catalog.createService("Long service test", 45);
         var offer = data.catalog.createOffering(barber.id(), service.id(), java.math.BigDecimal.TEN, java.math.BigDecimal.ZERO);
@@ -123,7 +123,23 @@ public final class CalendarIntegration {
         var two = data.scheduler.createAvailability(barber.id(), start.plusMinutes(30), start.plusHours(1));
         var time = data.scheduler.bookingTimes(offer.id(), 1, null, start).getFirst();
         check(time.pieces().equals(List.of(one, two)) && time.end().equals(start.plusMinutes(45)), "Adjacent slots offer an exact 45-minute reservation");
-        var appointment = data.scheduler.book(1, offer, time, com.kabarbershop.model.BookingChannel.PHONE);
+        com.kabarbershop.model.Appointment appointment;
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var startTogether = new java.util.concurrent.CountDownLatch(1);
+            java.util.function.IntFunction<java.util.concurrent.Callable<com.kabarbershop.model.Appointment>> book =
+                    customer -> () -> {
+                        startTogether.await();
+                        try { return data.scheduler.book(customer, offer, time, com.kabarbershop.model.BookingChannel.PHONE); }
+                        catch (com.kabarbershop.database.BusinessException stale) { return null; }
+                    };
+            var a = executor.submit(book.apply(1));
+            var b = executor.submit(book.apply(2));
+            startTogether.countDown();
+            var first = a.get();
+            var second = b.get();
+            check((first == null) != (second == null), "Concurrent 45-minute requests commit exactly one appointment");
+            appointment = first == null ? second : first;
+        }
         var full = data.availability.find(appointment.availabilityId()).orElseThrow();
         check(full.start().equals(start) && full.end().equals(time.end()), "Reservation links one exact slot across midnight");
         check(data.availability.list().stream().anyMatch(slot -> slot.barberId() == barber.id()
@@ -277,10 +293,10 @@ public final class CalendarIntegration {
     private static void uiChecks(DesktopIntegration ui) throws Exception {
         ui.navigate(DesktopWindow.Route.APPOINTMENTS);
         await("Booked interval is rendered", () -> interval(ui.frame, "Rami Haddad · Booked · Ahmad Hassan") != null);
-        edt(() -> { ui.frame.setBounds(0, 0, 1440, 900); ui.frame.validate(); return null; });
-        ui.capture(ui.frame, "calendar-1440x900.png", 1440, 900);
-        edt(() -> { ui.frame.setBounds(0, 0, 980, 620); ui.frame.validate(); return null; });
-        ui.capture(ui.frame, "calendar-980x620.png", 980, 620);
+        for (int[] size : new int[][]{{1280, 720}, {1600, 900}, {1920, 1080}, {980, 620}}) {
+            edt(() -> { ui.frame.setBounds(0, 0, size[0], size[1]); ui.frame.validate(); return null; });
+            ui.capture(ui.frame, "calendar-" + size[0] + "x" + size[1] + ".png", size[0], size[1]);
+        }
 
         edt(() -> { ui.frame.toFront(); ui.frame.requestFocus(); return null; });
         await("Booked interval has keyboard focus", () -> {

@@ -26,8 +26,8 @@ public final class CustomerDao extends JdbcDao<Customer> {
         if (!digits.isEmpty() && exists(connection, """
                 SELECT 1 FROM customer
                 WHERE regexp_replace(phonenumber, '[^0-9]', '', 'g') = ?
-                  AND customer_id IS DISTINCT FROM ? LIMIT 1
-                """, digits, excludedId)) {
+                  AND phonenumber <> ? AND customer_id IS DISTINCT FROM ? LIMIT 1
+                """, digits, phone, excludedId)) {
             throw new BusinessException("This phone number already belongs to a customer. Use the existing customer.");
         }
     }

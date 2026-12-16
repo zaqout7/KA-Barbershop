@@ -71,3 +71,7 @@ Booking starts with the customer and service. PostgreSQL assignments determine t
 ## v1.0.5 — Booking and working hours
 
 Appointments opens on the current calendar day. Booking fills single compatible selections and opens with Onsite selected. Forms use editable Swing selectors for search. Availability supports repeated hours on selected days with a live slot summary. [User guide](USER_GUIDE.md)
+
+## v1.0.6 — Receptionist workflows
+
+Fresh managed databases start with 30 days of barber availability. The Working hours dialog can fill gaps for several barbers at once. Calendar booking keeps the selected barber and date visible as a summary, and the picker fields accept direct typing. [User guide](USER_GUIDE.md)

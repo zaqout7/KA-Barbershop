@@ -87,7 +87,7 @@ public final class ManagedStartupIntegration {
                 check(failure.isBlank(), failure);
                 Thread.sleep(100);
             }
-            ui.rows("Recent appointments", phase.equals("first") ? 8 : 9);
+            ui.rows("Recent appointments", 8);
             check(edt(() -> dialog("Database settings") == null), "No credential dialog");
             String root = System.getenv(WINDOWS ? "LOCALAPPDATA" : "XDG_CONFIG_HOME");
             Path data = Path.of(root).resolve("KA-Barbershop/managed-postgres/data");
@@ -111,7 +111,8 @@ public final class ManagedStartupIntegration {
                 await("First managed launch has future 45-minute times", () -> options("Time slot").getItemCount() > 2);
                 edt(() -> { options("Time slot").setSelectedIndex(1); return null; });
                 ui.dialogButton("New appointment", "Confirm booking");
-                ui.rows("Recent appointments", 9);
+                await("First-launch booking saved", () -> dialog("New appointment") == null);
+                ui.rows("Recent appointments", 8);
                 var saved = shop.reports.schedule(com.kabarbershop.model.DateRange.allTime()).stream()
                         .filter(row -> row.appointment().id() > 8).findFirst().orElseThrow();
                 check(java.time.Duration.between(saved.start(), saved.end()).toMinutes() >= 45

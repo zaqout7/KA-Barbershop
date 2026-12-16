@@ -42,7 +42,9 @@ public final class CatalogService {
     public Customer updateCustomer(int id, String firstName, String lastName, String phone) {
         return database.write(connection -> {
             String number = requiredText("Phone number", phone, 15);
-            customers.requireUnusedPhone(connection, number, id);
+            if (!number.equals(customers.require(connection, id).phoneNumber())) {
+                customers.requireUnusedPhone(connection, number, id);
+            }
             return customers.update(connection, id, requiredText("First name", firstName, 50),
                     requiredText("Last name", lastName, 50), number);
         });

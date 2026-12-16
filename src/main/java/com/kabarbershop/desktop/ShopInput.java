@@ -115,6 +115,10 @@ final class ShopInput {
             });
             list.registerKeyboardAction(event -> accept.run(), KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0),
                     JList.WHEN_FOCUSED);
+            list.registerKeyboardAction(event -> {
+                popup.setVisible(false);
+                field.text.requestFocusInWindow();
+            }, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JList.WHEN_FOCUSED);
             popup.show(field, 0, field.getHeight());
             list.ensureIndexIsVisible(index);
             SwingUtilities.invokeLater(list::requestFocusInWindow);
