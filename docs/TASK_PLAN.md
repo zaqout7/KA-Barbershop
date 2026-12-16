@@ -77,3 +77,9 @@ Publish `rebuild/06-final-release`, verify the remote SHA, and open a pull reque
 - Complete service-first selection, searchable controls and calendar appointment actions.
 - Verify atomic scheduling, search, database recovery and both managed and configured startup.
 - Publish the reviewed revision and verify the offline Windows ZIP, JAR, compact academic archive and checksums.
+
+# v1.0.5 usability
+
+- Keep the v1.0.4 desktop theme, workspace layout, and academic schema. Simplify booking and availability with the existing Swing and transaction code.
+- Compare actual v1.0.4 and v1.0.5 captures. Run the focused calendar and working-hours cases plus the existing database, desktop, and startup regressions.
+- Verify the GitHub pull request, release assets, and clean academic source branch.

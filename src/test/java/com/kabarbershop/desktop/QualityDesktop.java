@@ -26,7 +26,7 @@ final class QualityDesktop {
     }
 
     private void sortedSelectionAndDates() throws Exception {
-        ui.navigate(DesktopWindow.Route.APPOINTMENTS);
+        ui.appointmentList();
         ui.rows("Appointments table", 8);
         edt(() -> {
             ui.table("Appointments table").getRowSorter().toggleSortOrder(6);
@@ -70,6 +70,7 @@ final class QualityDesktop {
         choose("Customer", "Ahmad");
         choose("Service", "Classic Haircut");
         choose("Barber", "Rami");
+        ui.dialogButton("New appointment", "Advanced options");
         edt(() -> {
             ((JCheckBox) named(dialog("New appointment"), "Include historical slots")).doClick(0);
             return null;
@@ -181,6 +182,7 @@ final class QualityDesktop {
         var ui = new DesktopIntegration(edt(DesktopIntegration::frame), screenshots);
         for (var route : DesktopWindow.Route.values()) {
             ui.navigate(route);
+            if (route == DesktopWindow.Route.APPOINTMENTS) ui.selectAppointmentList();
             String table = switch (route) {
                 case OVERVIEW -> "Daily schedule";
                 case APPOINTMENTS -> "Appointments table";

@@ -43,6 +43,7 @@ public final class CalendarIntegration {
         try {
             databaseChecks();
             bookingAndSearch(ui);
+            workingDays(ui);
             uiChecks(ui);
         } finally {
             edt(() -> { for (var window : java.awt.Window.getWindows()) window.dispose(); return null; });
@@ -116,25 +117,42 @@ public final class CalendarIntegration {
         var data = new ShopData(new Database());
         var unassigned = data.catalog.createService("Unassigned calendar service", 15);
         ui.navigate(DesktopWindow.Route.APPOINTMENTS);
-        ui.rows("Appointments table", 8);
+        await("Today's calendar opens by default", () -> interval(ui.frame, "Rami Haddad · Booked · Ahmad Hassan") != null);
         ui.showDialog(title, title);
         await("Customer choices are ready", () -> ((JComboBox<?>) named(dialog(title), "Customer")).isEnabled());
         check(edt(() -> !((JComboBox<?>) named(dialog(title), "Barber")).isEnabled()), "Service must precede barber");
-        edt(() -> { ((JTextField) named(dialog(title), "Search customer")).setText("aHMaD"); return null; });
-        check(edt(() -> ((JComboBox<?>) named(dialog(title), "Customer")).getItemCount() == 2), "Case-insensitive customer search");
-        edt(() -> { ((JTextField) named(dialog(title), "Search customer")).setText("0599111222"); return null; });
-        choose(title, "Customer", "Ahmad Hassan");
-        edt(() -> { ((javax.swing.AbstractButton) named(dialog(title), "Clear search customer")).doClick(0); return null; });
-        check(edt(() -> ((JComboBox<?>) named(dialog(title), "Customer")).getItemCount() == 6), "Clear restores the customer directory");
+        check(edt(() -> ((JComboBox<?>) named(dialog(title), "Booking channel")).getSelectedItem().toString().equals("Onsite")),
+                "The booking channel defaults to Onsite");
+        check(edt(() -> components(dialog(title)).noneMatch(component -> "Include historical slots".equals(component.getName()))), "Advanced options start collapsed");
+        typeChoice(title, "customer", "aHMaD");
+        await("Case-insensitive customer search", () -> choiceCount(title, "Customer") == 2);
+        typeChoice(title, "customer", "");
+        await("Clearing search restores the customer directory", () -> choiceCount(title, "Customer") == 6);
+        await("Customer search editor accepts keyboard focus", () -> {
+            var input = named(dialog(title), "Search customer");
+            if (input.isFocusOwner()) return true;
+            input.requestFocusInWindow();
+            return false;
+        });
+        typeChoice(title, "customer", "0599111222");
+        await("Phone number filters the customer choices", () -> choiceCount(title, "Customer") == 2);
+        var searchKeyboard = new Robot();
+        searchKeyboard.keyPress(KeyEvent.VK_ENTER);
+        searchKeyboard.keyRelease(KeyEvent.VK_ENTER);
+        await("Enter selects the matching customer", () -> selectedChoice(title, "Customer").startsWith("Ahmad Hassan"));
         choose(title, "Service", "Unassigned calendar service");
         await("Service without assignments has an empty eligible-barber list", () ->
                 ((JComboBox<?>) named(dialog(title), "Barber")).getSelectedItem().toString().contains("No barber"));
-        edt(() -> { ((JTextField) named(dialog(title), "Search service")).setText("bEaRd tRiM"); return null; });
+        choose(title, "Service", "Hot Towel Shave");
+        await("An assigned barber and their only compatible slot are selected automatically", () ->
+                selectedChoice(title, "Barber").startsWith("Nabil Odeh")
+                        && selectedChoice(title, "Time slot").startsWith("01 Dec 2026 · 10:00"));
+        typeChoice(title, "service", "bEaRd tRiM");
         choose(title, "Service", "Beard Trim");
-        await("Only the assigned barber appears", () -> ((JComboBox<?>) named(dialog(title), "Barber")).getItemCount() == 2);
-        edt(() -> { ((JTextField) named(dialog(title), "Search barber")).setText("rAMi"); return null; });
-        choose(title, "Barber", "Rami Haddad");
+        await("The only eligible barber is automatically selected", () -> selectedChoice(title, "Barber").startsWith("Rami Haddad"));
         choose(title, "Time slot", "01 Dec 2026 · 09:30");
+        check(data.reports.schedule(DateRange.allTime()).size() == 8,
+                "Defaults never submit the appointment");
         ui.captureDialog(edt(() -> dialog(title)), "booking-service-first.png");
         var offering = data.offerings.find(2).orElseThrow();
         data.catalog.updateOfferingPricing(offering.id(), offering.price().add(java.math.BigDecimal.ONE), offering.commissionRate());
@@ -174,16 +192,62 @@ public final class CalendarIntegration {
         ui.selectFirst("Service catalog");
         ui.showDialog("Assign to barber", "Assign service");
         await("Assignment directory loads", () -> ((JComboBox<?>) named(dialog("Assign service"), "Barber")).getItemCount() == 6);
-        edt(() -> { ((JTextField) named(dialog("Assign service"), "Search barber")).setText("rAMI"); return null; });
-        check(edt(() -> ((JComboBox<?>) named(dialog("Assign service"), "Barber")).getItemCount() == 2),
-                "Assignment selector filters by barber name");
+        typeChoice("Assign service", "barber", "rAMI");
+        await("Assignment selector filters by barber name", () -> choiceCount("Assign service", "Barber") == 2);
         ui.dialogButton("Assign service", "Cancel");
+    }
+
+    private static void workingDays(DesktopIntegration ui) throws Exception {
+        var data = new ShopData(new Database());
+        ui.navigate(DesktopWindow.Route.AVAILABILITY);
+        ui.showDialog(ADD, ADD);
+        choose(ADD, "Barber", "Rami Haddad");
+        ui.dialogButton(ADD, "Create a batch from working hours");
+        choose(ADD, "Working days", "Today");
+        await("Today generates one slot with the default duration", () -> feedback(ADD).contains("1 slot across 1 day."));
+        choose(ADD, "Working days", "This week");
+        await("This week includes seven days", () -> feedback(ADD).contains("7 slots across 7 days."));
+        choose(ADD, "Working days", "Next week");
+        await("Next week includes seven days", () -> feedback(ADD).contains("7 slots across 7 days."));
+        choose(ADD, "Working days", "Custom range");
+
+        LocalDate first = DAY.plusWeeks(1);
+        LocalDate last = first.plusDays(2);
+        edt(() -> {
+            putSpinner(dialog(ADD), "First working date", first.toString());
+            putSpinner(dialog(ADD), "Last working date", last.toString());
+            putSpinner(dialog(ADD), "Starts time", "23:45");
+            putSpinner(dialog(ADD), "Ends time", "00:55");
+            ((javax.swing.AbstractButton) named(dialog(ADD), "Working Wed")).doClick(0);
+            return null;
+        });
+        await("Custom range summarizes the selected weekdays and leftover time", () ->
+                feedback(ADD).contains("4 slots across 2 days. Unused time: 20 min. Ends the following day."));
+        ui.captureDialog(edt(() -> dialog(ADD)), "availability-multiple-days.png");
+
+        var conflict = data.scheduler.createAvailability(1, last.atTime(23, 45), last.plusDays(1).atStartOfDay());
+        ui.dialogButton(ADD, "Save");
+        await("An overlap on the last day rejects the entire batch", () -> feedback(ADD).contains("overlaps"));
+        check(data.availability.byBarber(1, DateRange.day(first), false).isEmpty(), "Earlier day was rolled back");
+        data.scheduler.deleteAvailability(conflict.id());
+        ui.dialogButton(ADD, "Save");
+        await("Multiple-day batch saved", () -> dialog(ADD) == null);
+        var saved = data.availability.byBarber(1, new DateRange(first, last.plusDays(2)), false);
+        check(saved.size() == 4 && saved.stream().noneMatch(slot -> slot.start().equals(first.plusDays(1).atTime(23, 45))),
+                "Only selected weekdays are stored");
+        check(saved.stream().anyMatch(slot -> slot.start().equals(last.plusDays(1).atTime(0, 15))
+                        && slot.end().equals(last.plusDays(1).atTime(0, 45))), "Overnight slots retain their exact dates");
+        System.out.println("PASS integrated selector keyboard input, availability presets, custom weekdays, overnight slots, and multi-day rollback.");
+    }
+
+    private static void putSpinner(Container form, String field, String value) throws java.text.ParseException {
+        var input = (JFormattedTextField) named(form, field);
+        input.setText(value);
+        input.commitEdit();
     }
 
     private static void uiChecks(DesktopIntegration ui) throws Exception {
         ui.navigate(DesktopWindow.Route.APPOINTMENTS);
-        ui.rows("Appointments table", 8);
-        ui.click("Calendar");
         await("Booked interval is rendered", () -> interval(ui.frame, "Rami Haddad · Booked · Ahmad Hassan") != null);
         edt(() -> { ui.frame.setBounds(0, 0, 1440, 900); ui.frame.validate(); return null; });
         ui.capture(ui.frame, "calendar-1440x900.png", 1440, 900);
@@ -214,15 +278,30 @@ public final class CalendarIntegration {
                 && ((JComboBox<?>) named(dialog("New appointment"), "Barber")).getSelectedItem().toString().contains("Rami Haddad"));
         check(edt(() -> ((JComboBox<?>) named(dialog("New appointment"), "Time slot"))
                 .getSelectedItem().toString().contains("09:30")), "The requested slot is preselected");
+        await("The pinned slot fills its only compatible service", () ->
+                selectedChoice("New appointment", "Service").startsWith("Beard Trim"));
         choose("New appointment", "Customer", "Ahmad Hassan");
-        choose("New appointment", "Service", "Beard Trim");
         await("Compatibility checks keep the requested slot selected", () ->
                 button(dialog("New appointment"), "Confirm booking").isEnabled()
                 && ((JComboBox<?>) named(dialog("New appointment"), "Time slot")).getSelectedItem().toString().contains("09:30"));
         ui.captureDialog(edt(() -> dialog("New appointment")), "booking-calendar-compact.png");
         ui.dialogButton("New appointment", "Browse all services");
         await("Normal service selection is restored", () -> ((JComboBox<?>) named(dialog("New appointment"), "Service")).getItemCount() == 6);
-        edt(() -> { dialog("New appointment").dispose(); return null; });
+        ui.dialogButton("New appointment", "Cancel");
+
+        activate(ui.frame, "Rami Haddad · Available · 09:30");
+        await("Pinned booking dialog opens again", () -> dialog("New appointment") != null);
+        choose("New appointment", "Customer", "Ahmad Hassan");
+        ui.dialogButton("New appointment", "Confirm booking");
+        await("Quick booking updates the calendar", () -> interval(ui.frame, "Rami Haddad · Booked · Ahmad Hassan · Beard Trim") != null);
+        var quickBookingData = new ShopData(new Database());
+        var booked = quickBookingData.reports.schedule(DateRange.day(DAY)).stream()
+                .filter(record -> record.start().equals(DAY.atTime(9, 30))).findFirst().orElseThrow();
+        check(booked.end().equals(DAY.atTime(9, 55)), "Quick booking reserves the full selected window");
+        check(booked.appointment().channel() == com.kabarbershop.model.BookingChannel.ONSITE, "Default Onsite channel is stored");
+        quickBookingData.scheduler.deleteAppointment(booked.appointment().id());
+        ui.click("Refresh");
+        await("Released slot reappears", () -> interval(ui.frame, "Rami Haddad · Available · 09:30") != null);
 
         activate(ui.frame, "Rami Haddad · Unavailable · 08:30 – 09:00");
         await("Unavailable interval opens availability editor", () -> dialog(ADD) != null);
@@ -236,9 +315,7 @@ public final class CalendarIntegration {
             duration.setSelectedIndex(1); // 20 minutes
             return null;
         });
-        ui.dialogButton(ADD, "Preview slots");
-        check(edt(() -> ((JTextArea) named(dialog(ADD), "Batch preview")).getText().contains("08:50")),
-                "Preview shows the full 20-minute window");
+        await("Live batch summary shows the slot and leftover minutes", () -> feedback(ADD).contains("1 slot. Unused time: 10 min."));
         ui.captureDialog(edt(() -> dialog(ADD)), "availability-batch.png");
         ui.dialogButton(ADD, "Save");
         await("Committed batch appears in calendar", () -> interval(ui.frame, "Rami Haddad · Available · 08:30") != null);
@@ -303,6 +380,25 @@ public final class CalendarIntegration {
         }
         ui.click("Calendar");
         await("Zero barbers message", () -> hasLabel(ui.frame, "No barbers yet. Add a barber on the Barbers screen."));
+    }
+
+    private static void typeChoice(String title, String field, String value) throws Exception {
+        edt(() -> {
+            ((JTextField) named(dialog(title), "Search " + field)).setText(value);
+            return null;
+        });
+    }
+
+    private static int choiceCount(String title, String field) {
+        return ((JComboBox<?>) named(dialog(title), field)).getItemCount();
+    }
+
+    private static String selectedChoice(String title, String field) {
+        return java.util.Objects.toString(((JComboBox<?>) named(dialog(title), field)).getSelectedItem(), "");
+    }
+
+    private static String feedback(String title) {
+        return ((JTextArea) named(dialog(title), "Form feedback")).getText();
     }
 
     private static boolean selectAvailability(DesktopIntegration ui, LocalDateTime time) {

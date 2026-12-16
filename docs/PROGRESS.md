@@ -104,3 +104,10 @@ Visual checks used Linux/Xvfb. All-time views remain unpaginated, and slot selec
 - Added clearable searches and searchable selectors. Financial report search filters the breakdown while the totals continue to represent the date range.
 - Maven clean verification and the native PostgreSQL `--calendar`, `--database`, `--quality-data`, `--qa`, `--managed`, and `--local-config` suites passed. The QA suite includes Swing and business workflows. The calendar suite covers keyboard interaction, service-first filtering, stale selections and pricing, batch rollback, and barber lifecycle.
 - Captured the calendar and booking and availability dialogs at compact and standard sizes under Linux/Xvfb. [Screenshots](screenshots/v1.0.4/README.md)
+
+# v1.0.5 usability progress
+
+- Based the update on the published v1.0.4 revision and reused the five installed project skills. Booking defaults to Onsite, selects single eligible choices, keeps calendar context, and still requires confirmation. Working hours use the existing atomic availability write.
+- The focused calendar suite passed keyboard selection, service-first filtering, actual calendar booking, dynamic barber lifecycle, precise timestamps, working-day presets, overnight hours, and multi-day rollback. The database, large-data, and full Swing QA suites passed, including concurrency, persistence, outages, and empty states.
+- Java 21.0.13, Maven 3.9.12, PostgreSQL 17.12, and pgJDBC 42.7.15 were used for verification. The v1.0.4 and v1.0.5 Overview and appointment list comparisons match pixel for pixel. The only calendar difference at both captured sizes is the New appointment button. [Before and after screenshots](screenshots/v1.0.5/README.md)
+- The packaged foundation smoke test passed. Managed startup preserved data after restart and relocation and coexisted with an existing PostgreSQL instance. The saved-connection regression passed across fresh JVMs, including invalid credentials and outage handling.

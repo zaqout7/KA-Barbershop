@@ -67,3 +67,7 @@ Appointments adds a day calendar with weekly navigation and database-backed barb
 ## v1.0.4 — Service-first scheduling and search
 
 Booking starts with the customer and service. PostgreSQL assignments determine the barber choices, and the scheduling service checks each slot and quote before committing. Search controls support the existing directories, assignment forms and booking selectors. Report search filters the displayed breakdown and keeps the selected period's totals. [Screenshots](screenshots/v1.0.4/README.md)
+
+## v1.0.5 — Booking and working hours
+
+Appointments opens on the current calendar day. Booking fills single compatible selections and opens with Onsite selected. Forms use editable Swing selectors for search. Availability supports repeated hours on selected days with a live slot summary. [User guide](USER_GUIDE.md)
