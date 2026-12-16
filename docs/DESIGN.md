@@ -25,11 +25,11 @@ The fixed sidebar identifies K&A Barbershop and keeps all eight views and the da
 
 Use a full-width table for bookings or availability and a directory-and-detail layout for customers, barbers, and services. Numeric cells and headers align to the right. Status and availability text remain readable without color. Row selection drives the linked history or detail, and appointment and review tables open details with Enter or a double-click. Blank date fields represent all time until a range is applied. Date entry uses `YYYY-MM-DD`, with an inclusive Through date.
 
-The Overview defaults to today's date in `Asia/Hebron`. Its daily schedule, counts, revenue, commissions, and workload follow the selected date. Recent appointments cover all dates. Financial reports use completed appointments for revenue, commissions, and net shop revenue, and show statuses separately. [Screenshot index](screenshots/phase-3/README.md)
+The Overview defaults to today's date in `Asia/Hebron`. Its daily schedule, counts, revenue, commissions, and workload follow the selected date. Recent appointments cover all dates. Financial reports use completed appointments for revenue, commissions, and net shop revenue, and show statuses separately. [Screenshot index](https://github.com/zaqout7/KA-Barbershop/blob/v1.0.5/docs/screenshots/phase-3/README.md)
 
 ## Phase 4 management controls
 
-Use olive for the entry action on each screen and white buttons for actions that require a selected row. A confirmation dialog identifies the record before deletion or a terminal appointment action. Forms keep entered values on validation or database errors and disable repeat submission until the write returns. Booking shows the price and commission alongside the selected customer, barber, service, slot, and channel before the operator confirms. If the slot or price changed, the operator can refresh the choices and review the current values. [Management screenshots](screenshots/phase-4/README.md)
+Use olive for the entry action on each screen and white buttons for actions that require a selected row. A confirmation dialog identifies the record before deletion or a terminal appointment action. Forms keep entered values on validation or database errors and disable repeat submission until the write returns. Booking shows the price and commission alongside the selected customer, barber, service, slot, and channel before the operator confirms. If the slot or price changed, the operator can refresh the choices and review the current values. [Management screenshots](https://github.com/zaqout7/KA-Barbershop/blob/v1.0.5/docs/screenshots/phase-4/README.md)
 
 ## Phase 5 desktop refinements
 
@@ -39,4 +39,4 @@ The new booking dialog starts with current and future compatible slots in Asia/H
 
 Appointments has **List** and **Calendar** modes. Calendar follows the approved week strip and barber grid in the existing English left-to-right workspace. The selected date determines the day query in Asia/Hebron shop time. Barber columns and the time axis stay aligned during scrolling. Interval height follows the stored duration. Green marks available time, blue marks appointments, and light red marks gaps. Tab and the arrow keys move focus between intervals. Space opens the focused action.
 
-Availability has separate Swing date and time spinners. Preset or custom durations set the end field automatically. Manually edited end values allow cross-midnight windows. Batch mode shows a live slot and unused-time summary before saving. The same working hours can apply to selected weekdays across a date range.
+Availability uses editable Swing date and time fields with pickers. Preset or custom durations set the end field automatically. Manually edited end values allow cross-midnight windows. Batch mode shows a live slot and unused-time summary before saving. The same working hours can apply to selected weekdays across a date range.

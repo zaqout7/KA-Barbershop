@@ -7,7 +7,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -150,29 +149,34 @@ final class Controls {
     }
 
     static final class Range {
-        private final JTextField from = input("From date", 9);
-        private final JTextField through = input("Through date", 9);
+        private final ShopInput.Field<LocalDate> from;
+        private final ShopInput.Field<LocalDate> through;
         private DateRange active = DateRange.allTime();
 
+        Range(java.util.function.Supplier<LocalDate> today) {
+            from = ShopInput.date("From date", null, today, 9);
+            through = ShopInput.date("Through date", null, today, 9);
+        }
+
         JPanel toolbar(java.util.function.Consumer<String> error, Runnable refresh, JComponent... prefix) {
-            from.setToolTipText("YYYY-MM-DD");
-            through.setToolTipText("YYYY-MM-DD, inclusive");
             Runnable apply = () -> {
-                if (from.getText().isBlank() && through.getText().isBlank()) {
+                if (from.text.getText().isBlank() && through.text.getText().isBlank()) {
                     active = DateRange.allTime();
                     error.accept("");
                     refresh.run();
                     return;
                 }
                 try {
-                    LocalDate first = day(from);
-                    LocalDate last = day(through);
+                    LocalDate first = from.read();
+                    LocalDate last = through.read();
                     if (last.isBefore(first)) {
                         error.accept("Through date must be on or after From date.");
-                        through.requestFocusInWindow();
+                        through.text.requestFocusInWindow();
                         return;
                     }
                     active = new DateRange(first, last.plusDays(1));
+                    from.set(first);
+                    through.set(last);
                 } catch (IllegalArgumentException | java.time.DateTimeException failure) {
                     error.accept(failure.getMessage());
                     return;
@@ -180,17 +184,25 @@ final class Controls {
                 error.accept("");
                 refresh.run();
             };
-            Controls.onText(from, () -> error.accept(""));
-            Controls.onText(through, () -> error.accept(""));
-            from.addActionListener(event -> apply.run());
-            through.addActionListener(event -> apply.run());
+            Controls.onText(from.text, () -> error.accept(""));
+            Controls.onText(through.text, () -> error.accept(""));
+            from.text.addActionListener(event -> apply.run());
+            through.text.addActionListener(event -> apply.run());
+            from.onPick(() -> {
+                if (through.text.getText().isBlank()) through.set(from.read());
+                apply.run();
+            });
+            through.onPick(() -> {
+                if (from.text.getText().isBlank()) from.set(through.read());
+                apply.run();
+            });
             JPanel panel = Controls.toolbar(prefix);
             panel.add(field("From", from));
             panel.add(field("Through", through));
             panel.add(Theme.button("Apply dates", null, false, apply));
             panel.add(Theme.button("All time", null, false, () -> {
-                from.setText("");
-                through.setText("");
+                from.set(null);
+                through.set(null);
                 active = DateRange.allTime();
                 error.accept("");
                 refresh.run();
@@ -203,16 +215,4 @@ final class Controls {
         }
     }
 
-    static LocalDate day(JTextField input) {
-        String message = input.getName() + " must be a valid date in YYYY-MM-DD format.";
-        try {
-            String text = input.getText().strip();
-            if (!text.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
-                throw new IllegalArgumentException(message);
-            }
-            return LocalDate.parse(text);
-        } catch (DateTimeParseException error) {
-            throw new IllegalArgumentException(message);
-        }
-    }
 }

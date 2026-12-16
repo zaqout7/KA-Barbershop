@@ -161,6 +161,7 @@ public final class ManagedPostgres {
             if (!initialized) {
                 statement.execute(sql("creatingAndAlter.sql"));
                 statement.execute(sql("insertStatments.sql"));
+                WorkingHoursService.initializeFresh(connection);
                 statement.execute("CREATE SCHEMA ka_internal");
                 statement.execute("CREATE TABLE ka_internal.bootstrap (installed_at timestamptz DEFAULT now())");
                 statement.execute("INSERT INTO ka_internal.bootstrap DEFAULT VALUES");

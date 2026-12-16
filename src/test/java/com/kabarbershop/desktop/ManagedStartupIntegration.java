@@ -92,16 +92,71 @@ public final class ManagedStartupIntegration {
             String root = System.getenv(WINDOWS ? "LOCALAPPDATA" : "XDG_CONFIG_HOME");
             Path data = Path.of(root).resolve("KA-Barbershop/managed-postgres/data");
             check(!Files.readAllLines(data.resolve("postmaster.pid")).get(3).equals(port), "Independent managed port");
+            var shop = ui.frame.data;
+            Path snapshot = Path.of(root).resolve("schedule-snapshot.txt");
             if (phase.equals("first")) {
-                check(ui.frame.data.customers.search("").size() == 5, "Academic seed installed once");
-                ui.frame.data.catalog.createCustomer("Managed", "Verification", "555021031");
-                System.out.println("Saved a customer to the managed cluster");
+                check(shop.customers.search("").size() == 5, "Academic seed installed once");
+                var today = edt(ui.frame::shopNow).toLocalDate();
+                var range = new com.kabarbershop.model.DateRange(today, today.plusDays(30));
+                for (var barber : shop.barbers.list()) {
+                    var generated = shop.availability.byBarber(barber.id(), range, false).stream()
+                            .filter(slot -> slot.id() > 7).toList();
+                    check(!generated.isEmpty() && generated.stream().noneMatch(slot ->
+                            slot.start().getDayOfWeek() == java.time.DayOfWeek.FRIDAY), "Fresh barber schedule is ready and Friday is closed");
+                }
+                ui.showDialog("New appointment", "New appointment");
+                choose("Customer", "Ahmad");
+                choose("Service", "Haircut & Beard Combo");
+                await("First managed launch has an eligible barber", () -> choice("Barber").startsWith("Zaid"));
+                await("First managed launch has future 45-minute times", () -> options("Time slot").getItemCount() > 2);
+                edt(() -> { options("Time slot").setSelectedIndex(1); return null; });
+                ui.dialogButton("New appointment", "Confirm booking");
+                await("First-launch booking saved", () -> dialog("New appointment") == null);
+                ui.rows("Recent appointments", 8);
+                var saved = shop.reports.schedule(com.kabarbershop.model.DateRange.allTime()).stream()
+                        .filter(row -> row.appointment().id() > 8).findFirst().orElseThrow();
+                check(java.time.Duration.between(saved.start(), saved.end()).toMinutes() >= 45
+                        && saved.appointment().price().equals(new java.math.BigDecimal("35.00")), "Immediate booking persisted with the correct duration and quote");
+                var removable = shop.availability.byBarber(1, range, false).stream()
+                        .filter(slot -> slot.id() > 7).findFirst().orElseThrow();
+                shop.scheduler.deleteAvailability(removable);
+                var manual = shop.availability.byBarber(2, range, false).stream()
+                        .filter(slot -> slot.id() > 7).findFirst().orElseThrow();
+                shop.scheduler.updateAvailability(manual, manual.start().plusMinutes(1), manual.end());
+                shop.catalog.createCustomer("Managed", "Verification", "555021031");
+                Files.writeString(snapshot, shop.availability.list() + "\n" + shop.reports.schedule(
+                        com.kabarbershop.model.DateRange.allTime()));
+                System.out.println("Booked a 45-minute service on first launch and manually edited the managed schedule.");
             } else {
-                check(!ui.frame.data.customers.search("Managed Verification").isEmpty(), "Saved customer survived");
-                check(ui.frame.data.customers.search("").size() == 6, "Saved customer survived without reseeding");
+                check(!shop.customers.search("Managed Verification").isEmpty(), "Saved customer survived");
+                check(shop.customers.search("").size() == 6, "Saved customer survived without reseeding");
+                check(Files.readString(snapshot).equals(shop.availability.list() + "\n" + shop.reports.schedule(
+                        com.kabarbershop.model.DateRange.allTime())),
+                        "Restart kept every slot, including manual changes and removals, plus the booked price and commission");
             }
         } finally {
             edt(() -> { if (frame() != null) frame().dispose(); return null; });
         }
+    }
+
+    private static javax.swing.JComboBox<?> options(String field) {
+        return (javax.swing.JComboBox<?>) named(dialog("New appointment"), field);
+    }
+
+    private static String choice(String field) {
+        return java.util.Objects.toString(options(field).getSelectedItem(), "");
+    }
+
+    private static void choose(String field, String label) throws Exception {
+        await("Managed selection " + label, () -> {
+            var combo = options(field);
+            for (int i = 0; i < combo.getItemCount(); i++) {
+                if (combo.getItemAt(i).toString().startsWith(label)) {
+                    combo.setSelectedIndex(i);
+                    return true;
+                }
+            }
+            return false;
+        });
     }
 }

@@ -33,14 +33,21 @@ public final class CatalogService {
 
     static Customer insertCustomer(Connection connection, CustomerDao customers,
                                    String firstName, String lastName, String phone) throws SQLException {
+        String number = requiredText("Phone number", phone, 15);
+        customers.requireUnusedPhone(connection, number, null);
         return customers.insert(connection, requiredText("First name", firstName, 50),
-                requiredText("Last name", lastName, 50), requiredText("Phone number", phone, 15));
+                requiredText("Last name", lastName, 50), number);
     }
 
     public Customer updateCustomer(int id, String firstName, String lastName, String phone) {
-        return database.write(connection -> customers.update(connection, id,
-                requiredText("First name", firstName, 50), requiredText("Last name", lastName, 50),
-                requiredText("Phone number", phone, 15)));
+        return database.write(connection -> {
+            String number = requiredText("Phone number", phone, 15);
+            if (!number.equals(customers.require(connection, id).phoneNumber())) {
+                customers.requireUnusedPhone(connection, number, id);
+            }
+            return customers.update(connection, id, requiredText("First name", firstName, 50),
+                    requiredText("Last name", lastName, 50), number);
+        });
     }
 
     public void deleteCustomer(int id) {
@@ -48,9 +55,16 @@ public final class CatalogService {
     }
 
     public Barber createBarber(String firstName, String lastName, String phone) {
-        return database.write(connection -> barbers.insert(connection,
-                requiredText("First name", firstName, 50), requiredText("Last name", lastName, 50),
-                requiredText("Phone number", phone, 15)));
+        return createBarber(firstName, lastName, phone, null);
+    }
+
+    public Barber createBarber(String firstName, String lastName, String phone, java.time.LocalDate scheduleFrom) {
+        return database.write(connection -> {
+            var barber = barbers.insert(connection, requiredText("First name", firstName, 50),
+                    requiredText("Last name", lastName, 50), requiredText("Phone number", phone, 15));
+            if (scheduleFrom != null) WorkingHoursService.defaults(connection, java.util.List.of(barber.id()), scheduleFrom);
+            return barber;
+        });
     }
 
     public Barber updateBarber(int id, String firstName, String lastName, String phone) {

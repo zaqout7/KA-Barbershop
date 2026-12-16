@@ -51,7 +51,7 @@ public final class CalendarIntegration {
         System.out.println("PASS day bounds, slot lengths, batch rollback, history protection, calendar interactions and lifecycle.");
     }
 
-    private static void databaseChecks() {
+    private static void databaseChecks() throws Exception {
         var data = new ShopData(new Database());
         var one = data.barbers.find(1).orElseThrow();
         var date = DAY.plusDays(3);
@@ -97,6 +97,7 @@ public final class CalendarIntegration {
         data.catalog.deleteService(original.id());
         data.catalog.deleteService(replacement.id());
 
+        longerReservations(data);
         LocalDateTime starts = DAY.atTime(16, 0);
         for (int minutes : List.of(15, 20, 25, 30, 45, 60, 90, 120, 37)) {
             List<Window> planned = AvailabilityDialog.buildBatch(starts, starts.plusMinutes(2L * minutes + 2), minutes);
@@ -112,6 +113,46 @@ public final class CalendarIntegration {
         data.scheduler.createAvailability(5, DAY.atTime(11, 0), DAY.atTime(11, 25));
     }
 
+    private static void longerReservations(ShopData data) throws Exception {
+        var barber = data.catalog.createBarber("Duration", "Test", "555041098");
+        var service = data.catalog.createService("Long service test", 45);
+        var offer = data.catalog.createOffering(barber.id(), service.id(), java.math.BigDecimal.TEN, java.math.BigDecimal.ZERO);
+        var date = DAY.plusDays(30);
+        var start = date.atTime(23, 30);
+        var one = data.scheduler.createAvailability(barber.id(), start, start.plusMinutes(30));
+        var two = data.scheduler.createAvailability(barber.id(), start.plusMinutes(30), start.plusHours(1));
+        var time = data.scheduler.bookingTimes(offer.id(), 1, null, start).getFirst();
+        check(time.pieces().equals(List.of(one, two)) && time.end().equals(start.plusMinutes(45)), "Adjacent slots offer an exact 45-minute reservation");
+        com.kabarbershop.model.Appointment appointment;
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var startTogether = new java.util.concurrent.CountDownLatch(1);
+            java.util.function.IntFunction<java.util.concurrent.Callable<com.kabarbershop.model.Appointment>> book =
+                    customer -> () -> {
+                        startTogether.await();
+                        try { return data.scheduler.book(customer, offer, time, com.kabarbershop.model.BookingChannel.PHONE); }
+                        catch (com.kabarbershop.database.BusinessException stale) { return null; }
+                    };
+            var a = executor.submit(book.apply(1));
+            var b = executor.submit(book.apply(2));
+            startTogether.countDown();
+            var first = a.get();
+            var second = b.get();
+            check((first == null) != (second == null), "Concurrent 45-minute requests commit exactly one appointment");
+            appointment = first == null ? second : first;
+        }
+        var full = data.availability.find(appointment.availabilityId()).orElseThrow();
+        check(full.start().equals(start) && full.end().equals(time.end()), "Reservation links one exact slot across midnight");
+        check(data.availability.list().stream().anyMatch(slot -> slot.barberId() == barber.id()
+                && slot.start().equals(time.end()) && slot.end().equals(two.end())), "Unused 15 minutes stay available");
+        reject("changed", () -> data.scheduler.book(2, offer, time, com.kabarbershop.model.BookingChannel.ONSITE));
+        data.scheduler.changeStatus(appointment, com.kabarbershop.model.AppointmentStatus.CANCELED);
+        check(!data.scheduler.bookingTimes(offer.id(), 2, null, start).getFirst().extendsSlot(),
+                "A canceled appointment releases its existing whole slot without rewriting history");
+        data.scheduler.deleteAppointment(appointment.id());
+        data.catalog.deleteBarber(barber.id());
+        data.catalog.deleteService(service.id());
+    }
+
     private static void bookingAndSearch(DesktopIntegration ui) throws Exception {
         final String title = "New appointment";
         var data = new ShopData(new Database());
@@ -121,9 +162,12 @@ public final class CalendarIntegration {
         ui.showDialog(title, title);
         await("Customer choices are ready", () -> ((JComboBox<?>) named(dialog(title), "Customer")).isEnabled());
         check(edt(() -> !((JComboBox<?>) named(dialog(title), "Barber")).isEnabled()), "Service must precede barber");
+        check(edt(() -> components(dialog(title)).noneMatch(component -> "Include historical slots".equals(component.getName()))),
+                "Advanced options start collapsed");
+        ui.dialogButton(title, "Advanced options");
         check(edt(() -> ((JComboBox<?>) named(dialog(title), "Booking channel")).getSelectedItem().toString().equals("Onsite")),
                 "The booking channel defaults to Onsite");
-        check(edt(() -> components(dialog(title)).noneMatch(component -> "Include historical slots".equals(component.getName()))), "Advanced options start collapsed");
+        ui.dialogButton(title, "Hide advanced options");
         typeChoice(title, "customer", "aHMaD");
         await("Case-insensitive customer search", () -> choiceCount(title, "Customer") == 2);
         typeChoice(title, "customer", "");
@@ -142,7 +186,7 @@ public final class CalendarIntegration {
         await("Enter selects the matching customer", () -> selectedChoice(title, "Customer").startsWith("Ahmad Hassan"));
         choose(title, "Service", "Unassigned calendar service");
         await("Service without assignments has an empty eligible-barber list", () ->
-                ((JComboBox<?>) named(dialog(title), "Barber")).getSelectedItem().toString().contains("No barber"));
+                feedback(title).contains("No barber offers this service") && choiceCount(title, "Barber") == 1);
         choose(title, "Service", "Hot Towel Shave");
         await("An assigned barber and their only compatible slot are selected automatically", () ->
                 selectedChoice(title, "Barber").startsWith("Nabil Odeh")
@@ -249,10 +293,10 @@ public final class CalendarIntegration {
     private static void uiChecks(DesktopIntegration ui) throws Exception {
         ui.navigate(DesktopWindow.Route.APPOINTMENTS);
         await("Booked interval is rendered", () -> interval(ui.frame, "Rami Haddad · Booked · Ahmad Hassan") != null);
-        edt(() -> { ui.frame.setBounds(0, 0, 1440, 900); ui.frame.validate(); return null; });
-        ui.capture(ui.frame, "calendar-1440x900.png", 1440, 900);
-        edt(() -> { ui.frame.setBounds(0, 0, 980, 620); ui.frame.validate(); return null; });
-        ui.capture(ui.frame, "calendar-980x620.png", 980, 620);
+        for (int[] size : new int[][]{{1280, 720}, {1600, 900}, {1920, 1080}, {980, 620}}) {
+            edt(() -> { ui.frame.setBounds(0, 0, size[0], size[1]); ui.frame.validate(); return null; });
+            ui.capture(ui.frame, "calendar-" + size[0] + "x" + size[1] + ".png", size[0], size[1]);
+        }
 
         edt(() -> { ui.frame.toFront(); ui.frame.requestFocus(); return null; });
         await("Booked interval has keyboard focus", () -> {
@@ -275,16 +319,16 @@ public final class CalendarIntegration {
         edt(() -> { dialog("Appointment #7").dispose(); return null; });
         activate(ui.frame, "Rami Haddad · Available · 09:30");
         await("Available interval opens a booking with a preselected barber", () -> dialog("New appointment") != null
-                && ((JComboBox<?>) named(dialog("New appointment"), "Barber")).getSelectedItem().toString().contains("Rami Haddad"));
-        check(edt(() -> ((JComboBox<?>) named(dialog("New appointment"), "Time slot"))
-                .getSelectedItem().toString().contains("09:30")), "The requested slot is preselected");
+                && ((javax.swing.JLabel) named(dialog("New appointment"), "Selected barber")).getText().contains("Rami Haddad"));
+        check(edt(() -> ((javax.swing.JLabel) named(dialog("New appointment"), "Selected time")).getText().contains("09:30")), "The requested slot is preselected");
         await("The pinned slot fills its only compatible service", () ->
                 selectedChoice("New appointment", "Service").startsWith("Beard Trim"));
         choose("New appointment", "Customer", "Ahmad Hassan");
         await("Compatibility checks keep the requested slot selected", () ->
                 button(dialog("New appointment"), "Confirm booking").isEnabled()
-                && ((JComboBox<?>) named(dialog("New appointment"), "Time slot")).getSelectedItem().toString().contains("09:30"));
+                && ((javax.swing.JLabel) named(dialog("New appointment"), "Selected time")).getText().contains("09:30"));
         ui.captureDialog(edt(() -> dialog("New appointment")), "booking-calendar-compact.png");
+        ui.dialogButton("New appointment", "Advanced options");
         ui.dialogButton("New appointment", "Browse all services");
         await("Normal service selection is restored", () -> ((JComboBox<?>) named(dialog("New appointment"), "Service")).getItemCount() == 6);
         ui.dialogButton("New appointment", "Cancel");

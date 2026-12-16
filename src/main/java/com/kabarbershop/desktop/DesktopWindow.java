@@ -418,14 +418,11 @@ public final class DesktopWindow extends JFrame {
         run(work, result, error -> failure.accept(friendly(error)));
     }
 
-    void save(Runnable work, Runnable success, Consumer<String> failure) {
+    void save(Supplier<String> work, Runnable success, Consumer<String> failure) {
         saved.setText("");
-        run(() -> {
-            work.run();
-            return null;
-        }, ignored -> {
+        run(work, notice -> {
             success.run();
-            saved.setText("Changes saved");
+            saved.setText(notice);
             refresh();
         }, problem -> {
             if (isDisconnected(problem)) {

@@ -67,6 +67,8 @@ final class AppointmentCalendar extends JPanel {
                 Theme.button("Previous week", null, false, () -> select(day.minusWeeks(1))),
                 week, Theme.button("Next week", null, false, () -> select(day.plusWeeks(1))),
                 Theme.button("Today", null, false, () -> select(owner.window.shopNow().toLocalDate())),
+                Theme.button("Go to date", null, false, () ->
+                        ShopInput.showCalendar(week, day, owner.window.shopNow().toLocalDate(), this::select)),
                 Controls.search("Barber", search)), BorderLayout.NORTH);
         top.add(weekdays, BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
@@ -256,10 +258,12 @@ final class AppointmentCalendar extends JPanel {
                                 + Format.timeWindow(slot.start(), slot.end()),
                         BOOKED, start, end, () -> open(barber, row, start, end));
                 column.setComponentZOrder(button, 0);
+            } else if (!overlapsBooking && row.hasServices()) {
+                interval(column, "+ Available", "Available · " + Format.timeWindow(slot.start(), slot.end()),
+                        AVAILABLE, start, end, () -> open(barber, row, start, end));
             } else if (!overlapsBooking) {
-                interval(column, row.hasServices() ? "+ Available" : "Available · no services",
-                        "Available · " + Format.timeWindow(slot.start(), slot.end()), AVAILABLE, start, end,
-                        () -> open(barber, row, start, end));
+                interval(column, "No services assigned", "Assign a service in Barbers or Services.",
+                        UNAVAILABLE, start, end, null);
             } else {
                 // Exposed portions of an overlapping legacy window remain occupied by that window.
                 interval(column, "Unavailable", "Overlaps an existing booking", UNAVAILABLE, start, end, null);

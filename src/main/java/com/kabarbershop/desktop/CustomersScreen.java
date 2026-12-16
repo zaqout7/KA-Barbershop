@@ -6,7 +6,6 @@ import com.kabarbershop.model.DateRange;
 import java.awt.BorderLayout;
 import java.awt.Font;
 import java.util.List;
-import java.util.Locale;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
 
@@ -27,6 +26,7 @@ final class CustomersScreen extends Screen {
         super(window);
         addControls(Controls.toolbar(
                 Theme.button("Add customer", null, true, () -> CatalogDialogs.customer(window, null)),
+                FormActions.selection("Book appointment", directory, row -> true, row -> new BookingDialog(window, row).open()),
                 FormActions.selection("Edit customer", directory, row -> true, row -> CatalogDialogs.customer(window, row)),
                 FormActions.selection("Delete customer", directory, row -> true, row ->
                         EditDialog.confirm(window, "Delete customer", "Delete " + name(row)
@@ -45,8 +45,7 @@ final class CustomersScreen extends Screen {
     }
 
     private void filter() {
-        String value = search.getText().strip().toLowerCase(Locale.ENGLISH);
-        directory.filter(row -> (name(row) + " " + row.phoneNumber()).toLowerCase(Locale.ENGLISH).contains(value));
+        directory.filter(row -> BookingDialog.matchesCustomer(row, search.getText()));
         if (directory.selected() == null) {
             directory.selectFirst();
         }

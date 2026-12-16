@@ -28,19 +28,19 @@ Phase 2 was merged into `main` in [pull request #3](https://github.com/zaqout7/K
 
 ## Phase 3 — Native Swing desktop
 
-The eight Swing views use the existing PostgreSQL read APIs. The desktop adds live navigation, search, sorting, date filters, details, and session connection settings. See the [verification record](PROGRESS.md#phase-3-progress) and [screenshot index](screenshots/phase-3/README.md). The publishing checkpoint is the non-draft pull request from `rebuild/03-desktop-ui` into `main`.
+The eight Swing views use the existing PostgreSQL read APIs. The desktop adds live navigation, search, sorting, date filters, details, and session connection settings. See the [verification record](PROGRESS.md#phase-3-progress) and [screenshot index](https://github.com/zaqout7/KA-Barbershop/blob/v1.0.5/docs/screenshots/phase-3/README.md). The publishing checkpoint is the non-draft pull request from `rebuild/03-desktop-ui` into `main`.
 
 Phase 3 was merged into `main` in [pull request #4](https://github.com/zaqout7/KA-Barbershop/pull/4).
 
 ## Phase 4 — Functional desktop management
 
-The workspace provides customer, barber, service, assignment, availability, and review management, plus booking, rescheduling, and appointment status workflows. Reports use the saved PostgreSQL data and the Overview provides shortcuts to common actions. See the [verification record](PROGRESS.md#phase-4-progress) and [screenshot index](screenshots/phase-4/README.md).
+The workspace provides customer, barber, service, assignment, availability, and review management, plus booking, rescheduling, and appointment status workflows. Reports use the saved PostgreSQL data and the Overview provides shortcuts to common actions. See the [verification record](PROGRESS.md#phase-4-progress) and [screenshot index](https://github.com/zaqout7/KA-Barbershop/blob/v1.0.5/docs/screenshots/phase-4/README.md).
 
 Phase 4 was merged into `main` in [pull request #5](https://github.com/zaqout7/KA-Barbershop/pull/5).
 
 ## Phase 5 — Quality assurance and desktop polish
 
-The QA branch adds targeted scheduling, connection, date, and desktop fixes. The [QA report](QA_REPORT.md) records the verification and remaining limitations. The [screenshot index](screenshots/phase-5/README.md) records the rendered desktop captures.
+The QA branch adds targeted scheduling, connection, date, and desktop fixes. The [QA report](QA_REPORT.md) records the verification and remaining limitations. The [screenshot index](https://github.com/zaqout7/KA-Barbershop/blob/v1.0.5/docs/screenshots/phase-5/README.md) records the rendered desktop captures.
 
 Phase 5 was merged into `main` in [pull request #6](https://github.com/zaqout7/KA-Barbershop/pull/6).
 
@@ -66,8 +66,12 @@ Appointments adds a day calendar with weekly navigation and database-backed barb
 
 ## v1.0.4 — Service-first scheduling and search
 
-Booking starts with the customer and service. PostgreSQL assignments determine the barber choices, and the scheduling service checks each slot and quote before committing. Search controls support the existing directories, assignment forms and booking selectors. Report search filters the displayed breakdown and keeps the selected period's totals. [Screenshots](screenshots/v1.0.4/README.md)
+Booking starts with the customer and service. PostgreSQL assignments determine the barber choices, and the scheduling service checks each slot and quote before committing. Search controls support the existing directories, assignment forms and booking selectors. Report search filters the displayed breakdown and keeps the selected period's totals. [Screenshots](https://github.com/zaqout7/KA-Barbershop/blob/v1.0.5/docs/screenshots/v1.0.4/README.md)
 
 ## v1.0.5 — Booking and working hours
 
 Appointments opens on the current calendar day. Booking fills single compatible selections and opens with Onsite selected. Forms use editable Swing selectors for search. Availability supports repeated hours on selected days with a live slot summary. [User guide](USER_GUIDE.md)
+
+## v1.0.6 — Receptionist workflows
+
+Fresh managed databases start with 30 days of barber availability. The Working hours dialog can fill gaps for several barbers at once. Calendar booking keeps the selected barber and date visible as a summary, and the picker fields accept direct typing. [User guide](USER_GUIDE.md)

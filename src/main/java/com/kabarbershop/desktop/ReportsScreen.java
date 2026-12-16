@@ -44,7 +44,7 @@ final class ReportsScreen extends Screen {
     private record Snapshot(RevenueTotals totals, List<RevenueBreakdown> breakdown, Map<AppointmentStatus, Long> counts) {}
 
     private final javax.swing.JTextField search = Controls.input("Search breakdown", 15);
-    private final Controls.Range dates = new Controls.Range();
+    private final Controls.Range dates;
     private final JComboBox<Group> group = new JComboBox<>(Group.values());
     private final JLabel rangeLabel = Theme.label("All time", 14, Font.BOLD, Theme.OLIVE);
     private final JLabel revenue = Controls.metric("Completed revenue");
@@ -61,6 +61,7 @@ final class ReportsScreen extends Screen {
 
     ReportsScreen(DesktopWindow window) {
         super(window);
+        dates = new Controls.Range(() -> window.shopNow().toLocalDate());
         addControls(dates.toolbar(this::error, this::refresh));
         breakdown.setEmptyMessage("No completed appointments in this period.");
         Theme.combo(group);
