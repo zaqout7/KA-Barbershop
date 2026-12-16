@@ -35,10 +35,8 @@ public final class AvailabilityDao extends JdbcDao<Availability> {
                 """, barberId, range.startTime(), range.endTime(), openOnly);
     }
 
-    List<Availability> compatible(Connection connection, int barberId, int minutes, Integer customerId,
-                                  Integer excludedAppointmentId, LocalDateTime notBefore) throws SQLException {
-        return query(connection, this::map, """
-                SELECT candidate.* FROM availability candidate
+    private static final String OPEN_PIECES = """
+                FROM availability candidate
                 WHERE candidate.barber_id = ?
                   AND candidate.starttime >= COALESCE(?, '-infinity'::timestamp)
                   AND candidate.endtime - candidate.starttime >= make_interval(mins => ?)
@@ -52,7 +50,23 @@ public final class AvailabilityDao extends JdbcDao<Availability> {
                         AND (a.customer_id = ? OR booked.barber_id = candidate.barber_id
                              OR bs.barber_id = candidate.barber_id))
                 ORDER BY candidate.starttime, candidate.availability_id
-                """, barberId, notBefore, minutes, excludedAppointmentId, customerId);
+                """;
+
+    List<Availability> compatible(Connection connection, int barberId, int minutes, Integer customerId,
+                                  Integer excludedAppointmentId, LocalDateTime notBefore) throws SQLException {
+        return query(connection, this::map, "SELECT candidate.* " + OPEN_PIECES,
+                barberId, notBefore, minutes, excludedAppointmentId, customerId);
+    }
+
+    record Piece(Availability slot, boolean historical) {}
+
+    List<Piece> pieces(Connection connection, int barberId, Integer customerId,
+                       Integer excludedAppointmentId, LocalDateTime notBefore) throws SQLException {
+        return query(connection, row -> new Piece(map(row), row.getBoolean("historical")), """
+                SELECT candidate.*, EXISTS (
+                    SELECT 1 FROM appointment WHERE availability_id = candidate.availability_id
+                ) AS historical
+                """ + OPEN_PIECES, barberId, notBefore, 0, excludedAppointmentId, customerId);
     }
 
     boolean overlaps(Connection connection, int barberId, LocalDateTime start, LocalDateTime end, Integer excludedId)
@@ -80,6 +94,45 @@ public final class AvailabilityDao extends JdbcDao<Availability> {
         return returning(connection, this::map, """
                 UPDATE availability SET starttime = ?, endtime = ? WHERE availability_id = ? RETURNING *
                 """, start, end, id);
+    }
+
+    static void lockForWrite(Connection connection) throws SQLException {
+        try (var lock = connection.prepareStatement("LOCK TABLE availability IN SHARE ROW EXCLUSIVE MODE")) {
+            lock.execute();
+        }
+    }
+
+    /** Allocate IDs once, then send bounded JDBC batches while the write lock is held. */
+    static final class BatchInsert implements AutoCloseable {
+        private final java.sql.PreparedStatement insert;
+        private long nextId;
+        private int pending;
+
+        BatchInsert(Connection connection) throws SQLException {
+            nextId = new AvailabilityDao(null).nextId(connection);
+            insert = connection.prepareStatement("""
+                    INSERT INTO availability (availability_id, barber_id, starttime, endtime)
+                    VALUES (?, ?, ?, ?)
+                    """);
+        }
+
+        void add(int barberId, LocalDateTime start, LocalDateTime end) throws SQLException {
+            if (nextId > Integer.MAX_VALUE) throw new BusinessException("The database has reached the availability ID limit.");
+            insert.setInt(1, (int) nextId++);
+            insert.setInt(2, barberId);
+            insert.setObject(3, start);
+            insert.setObject(4, end);
+            insert.addBatch();
+            if (++pending == 256) flush();
+        }
+
+        void flush() throws SQLException {
+            if (pending == 0) return;
+            insert.executeBatch();
+            pending = 0;
+        }
+
+        @Override public void close() throws SQLException { insert.close(); }
     }
 
     @Override

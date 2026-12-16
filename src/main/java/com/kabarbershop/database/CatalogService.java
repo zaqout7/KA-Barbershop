@@ -48,9 +48,16 @@ public final class CatalogService {
     }
 
     public Barber createBarber(String firstName, String lastName, String phone) {
-        return database.write(connection -> barbers.insert(connection,
-                requiredText("First name", firstName, 50), requiredText("Last name", lastName, 50),
-                requiredText("Phone number", phone, 15)));
+        return createBarber(firstName, lastName, phone, null);
+    }
+
+    public Barber createBarber(String firstName, String lastName, String phone, java.time.LocalDate scheduleFrom) {
+        return database.write(connection -> {
+            var barber = barbers.insert(connection, requiredText("First name", firstName, 50),
+                    requiredText("Last name", lastName, 50), requiredText("Phone number", phone, 15));
+            if (scheduleFrom != null) WorkingHoursService.defaults(connection, java.util.List.of(barber.id()), scheduleFrom);
+            return barber;
+        });
     }
 
     public Barber updateBarber(int id, String firstName, String lastName, String phone) {
