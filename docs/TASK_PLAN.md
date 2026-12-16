@@ -83,3 +83,10 @@ Publish `rebuild/06-final-release`, verify the remote SHA, and open a pull reque
 - Keep the v1.0.4 desktop theme, workspace layout, and academic schema. Simplify booking and availability with the existing Swing and transaction code.
 - Compare actual v1.0.4 and v1.0.5 captures. Run the focused calendar and working-hours cases plus the existing database, desktop, and startup regressions.
 - Verify the GitHub pull request, release assets, and clean academic source branch.
+
+# v1.0.6 usability audit
+
+- Capture the published v1.0.5 screens and dialogs at four sizes and measure common receptionist workflows.
+- Add default schedules at fresh bootstrap and for new barbers, and add bulk working hours for selected barbers.
+- Make dates and times directly editable and simplify booking, search, and rescheduling. Keep academic files and the approved workspace design.
+- Verify the full native PostgreSQL and Swing suites, publish checkpoints, and verify the final offline release and clean academic branch.

@@ -39,7 +39,7 @@ final class EditDialog extends JDialog {
     private boolean valid = true;
     private boolean showingError;
     private String guidance = "";
-    private Supplier<Runnable> operation;
+    private Supplier<Supplier<String>> operation;
 
     EditDialog(DesktopWindow window, String title, String action) {
         super(window, title, true);
@@ -66,9 +66,9 @@ final class EditDialog extends JDialog {
         setContentPane(root);
         getRootPane().setDefaultButton(submit);
         getRootPane().registerKeyboardAction(event -> {
-            if (!saving) {
-                dispose();
-            }
+            var menus = javax.swing.MenuSelectionManager.defaultManager();
+            if (menus.getSelectedPath().length > 0) menus.clearSelectedPath();
+            else if (!saving) dispose();
         }, KeyStroke.getKeyStroke("ESCAPE"), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
@@ -206,6 +206,16 @@ final class EditDialog extends JDialog {
     }
 
     void open(Supplier<Runnable> action) {
+        openWithNotice(() -> {
+            Runnable write = action.get();
+            return () -> {
+                write.run();
+                return "Changes saved";
+            };
+        });
+    }
+
+    void openWithNotice(Supplier<Supplier<String>> action) {
         operation = action;
         updateSubmit();
         pack();
@@ -222,7 +232,7 @@ final class EditDialog extends JDialog {
         if (!submit.isEnabled() || saving) {
             return;
         }
-        Runnable work;
+        Supplier<String> work;
         try {
             work = operation.get();
         } catch (IllegalArgumentException error) {

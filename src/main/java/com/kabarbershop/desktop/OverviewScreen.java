@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextField;
 
 import static com.kabarbershop.desktop.DataTable.*;
 
@@ -20,7 +19,7 @@ final class OverviewScreen extends Screen {
                             Map<AppointmentStatus, Long> counts, RevenueTotals totals,
                             List<BarberWorkload> workload) {}
 
-    private final JTextField date = Controls.input("Schedule date", 10);
+    private final ShopInput.Field<LocalDate> date;
     private LocalDate day;
     private final JLabel scope = Theme.muted("");
     private final JLabel upcoming = Controls.metric("Upcoming");
@@ -44,13 +43,13 @@ final class OverviewScreen extends Screen {
     OverviewScreen(DesktopWindow window) {
         super(window);
         day = window.shopNow().toLocalDate();
-        date.setText(day.toString());
-        date.setToolTipText("YYYY-MM-DD in shop time");
-        date.addActionListener(event -> applyDate());
+        date = ShopInput.date("Schedule date", day, () -> window.shopNow().toLocalDate(), 11);
+        date.text.addActionListener(event -> applyDate());
+        date.onPick(this::applyDate);
         addControls(Controls.rows(Controls.toolbar(Controls.field("Schedule date", date),
                 Theme.button("Show date", Glyph.CALENDAR, false, this::applyDate),
                 Theme.button("Today", null, false, () -> {
-                    date.setText(window.shopNow().toLocalDate().toString());
+                    date.set(window.shopNow().toLocalDate());
                     applyDate();
                 })),
                 Controls.toolbar(
@@ -76,7 +75,7 @@ final class OverviewScreen extends Screen {
 
     private void applyDate() {
         try {
-            day = Controls.day(date);
+            day = date.normalize();
         } catch (IllegalArgumentException error) {
             error(error.getMessage());
             return;

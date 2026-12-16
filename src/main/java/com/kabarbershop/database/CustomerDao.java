@@ -16,8 +16,20 @@ public final class CustomerDao extends JdbcDao<Customer> {
         return database.read(connection -> query(connection, this::map, """
                 SELECT * FROM customer
                 WHERE (fname || ' ' || lname) ILIKE ? ESCAPE '!' OR phonenumber ILIKE ? ESCAPE '!'
+                  OR customer_id::text = ?
                 ORDER BY lname, fname, customer_id
-                """, pattern, pattern));
+                """, pattern, pattern, text == null ? "" : text.strip().replaceFirst("^#", "")));
+    }
+
+    void requireUnusedPhone(Connection connection, String phone, Integer excludedId) throws SQLException {
+        String digits = phone.replaceAll("[^0-9]", "");
+        if (!digits.isEmpty() && exists(connection, """
+                SELECT 1 FROM customer
+                WHERE regexp_replace(phonenumber, '[^0-9]', '', 'g') = ?
+                  AND phonenumber <> ? AND customer_id IS DISTINCT FROM ? LIMIT 1
+                """, digits, phone, excludedId)) {
+            throw new BusinessException("This phone number already belongs to a customer. Use the existing customer.");
+        }
     }
 
     Customer insert(Connection connection, String firstName, String lastName, String phone) throws SQLException {

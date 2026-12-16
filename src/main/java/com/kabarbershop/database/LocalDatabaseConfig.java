@@ -66,7 +66,7 @@ public final class LocalDatabaseConfig {
         }
     }
 
-    Path directory() {
+    public Path directory() {
         return file.getParent();
     }
 

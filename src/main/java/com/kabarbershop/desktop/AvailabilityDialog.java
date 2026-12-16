@@ -65,8 +65,9 @@ final class AvailabilityDialog {
                     rows.stream().filter(item -> barber != null && item.id() == barber.id()).findFirst().orElse(null)));
         }
 
-        var start = new AvailabilityDateTime("Starts", initial);
-        var end = new AvailabilityDateTime("Ends", initialEnd);
+        java.util.function.Supplier<LocalDate> shopDate = () -> window.shopNow().toLocalDate();
+        var start = new AvailabilityDateTime("Starts", initial, shopDate);
+        var end = new AvailabilityDateTime("Ends", initialEnd, shopDate);
         dialog.field("Starts", start);
         dialog.field("Ends", end);
 
@@ -87,8 +88,8 @@ final class AvailabilityDialog {
         if (current == null) dialog.field("Mode", batch);
         var period = dialog.choice("Working days", List.of(WorkingDays.values()), day -> day.label, null);
         dialog.fieldVisible(period, false);
-        var first = AvailabilityDateTime.dateSpinner("First working date", initial.toLocalDate());
-        var last = AvailabilityDateTime.dateSpinner("Last working date", initial.toLocalDate());
+        var first = ShopInput.date("First working date", initial.toLocalDate(), shopDate, 10);
+        var last = ShopInput.date("Last working date", initial.toLocalDate(), shopDate, 10);
         var dates = Theme.clear(new GridLayout(1, 2, 6, 0));
         dates.add(first);
         dates.add(last);
@@ -122,13 +123,13 @@ final class AvailabilityDialog {
                 case TODAY -> today;
                 case THIS_WEEK -> monday;
                 case NEXT_WEEK -> monday.plusWeeks(1);
-                case CUSTOM -> commit ? AvailabilityDateTime.committedDate(first) : (LocalDate) first.getValue();
+                case CUSTOM -> commit ? first.normalize() : first.read();
                 case INTERVAL -> throw new IllegalStateException();
             };
             LocalDate lastDate = switch (selected) {
                 case TODAY -> today;
                 case THIS_WEEK, NEXT_WEEK -> firstDate.plusDays(6);
-                case CUSTOM -> commit ? AvailabilityDateTime.committedDate(last) : (LocalDate) last.getValue();
+                case CUSTOM -> commit ? last.normalize() : last.read();
                 case INTERVAL -> throw new IllegalStateException();
             };
             var included = selected == WorkingDays.TODAY ? EnumSet.of(today.getDayOfWeek()) : days;
@@ -170,18 +171,31 @@ final class AvailabilityDialog {
             summarize.run();
             if (dialog.isShowing()) dialog.pack();
         };
+        var lastStart = new LocalDateTime[]{initial};
         Runnable recalculate = () -> {
-            if (!batch.isSelected()) {
-                int preset = EditDialog.selected(duration);
-                end.set(start.value().plusMinutes(preset == 0 ? (Integer) custom.getValue() : preset));
+            try {
+                var from = start.value();
+                if (!batch.isSelected()) {
+                    int preset = EditDialog.selected(duration);
+                    end.set(from.plusMinutes(preset == 0 ? (Integer) custom.getValue() : preset));
+                }
+                lastStart[0] = from;
+                summarize.run();
+            } catch (IllegalArgumentException invalid) {
+                dialog.hint(invalid.getMessage());
             }
-            summarize.run();
         };
-        start.onChange(recalculate);
+        start.onChange(() -> {
+            try {
+                if (!start.value().equals(lastStart[0])) recalculate.run();
+            } catch (IllegalArgumentException invalid) {
+                dialog.hint(invalid.getMessage());
+            }
+        });
         end.onChange(summarize);
         barbers.onChange(summarize);
-        first.addChangeListener(event -> summarize.run());
-        last.addChangeListener(event -> summarize.run());
+        first.onEdit(summarize);
+        last.onEdit(summarize);
         custom.addChangeListener(event -> recalculate.run());
         duration.addActionListener(event -> {
             dialog.fieldVisible(custom, EditDialog.selected(duration) == 0);

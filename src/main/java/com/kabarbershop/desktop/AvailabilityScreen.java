@@ -25,7 +25,7 @@ final class AvailabilityScreen extends Screen {
 
     private final javax.swing.JTextField search = Controls.input("Search availability", 14);
     private final JComboBox<BarberChoice> barber = new JComboBox<>();
-    private final Controls.Range dates = new Controls.Range();
+    private final Controls.Range dates;
     private final DataTable<Slot> slots = new DataTable<>("Availability windows",
             col("Barber", 148, Slot::barberName), time("Starts", 165, row -> row.availability.start()),
             time("Ends", 165, row -> row.availability.end()),
@@ -35,6 +35,7 @@ final class AvailabilityScreen extends Screen {
 
     AvailabilityScreen(DesktopWindow window) {
         super(window);
+        dates = new Controls.Range(() -> window.shopNow().toLocalDate());
         barber.addItem(new BarberChoice(null));
         Theme.combo(barber);
         barber.setName("Availability barber");
@@ -45,7 +46,11 @@ final class AvailabilityScreen extends Screen {
             }
         });
         addControls(Controls.rows(Controls.toolbar(
-                Theme.button("Add availability", null, true, () -> {
+                Theme.button("Working hours", null, true, () -> {
+                    BarberChoice current = (BarberChoice) barber.getSelectedItem();
+                    WorkingHoursDialog.open(window, current == null ? null : current.barber);
+                }),
+                Theme.button("Add availability", null, false, () -> {
                     BarberChoice current = (BarberChoice) barber.getSelectedItem();
                     AvailabilityDialog.open(window, null, current == null ? null : current.barber);
                 }),

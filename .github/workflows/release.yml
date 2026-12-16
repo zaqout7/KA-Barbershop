@@ -1,4 +1,4 @@
-name: Publish KA-Barbershop v1.0.5
+name: Publish KA-Barbershop v1.0.6
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ka-barbershop-v1.0.5
+  group: ka-barbershop-v1.0.6
   cancel-in-progress: false
 
 jobs:
@@ -35,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/zipball/submission/clean-v1.0.5" > target/release/KA-Barbershop-Academic-Source.zip
+          gh api "repos/$GITHUB_REPOSITORY/zipball/submission/clean-v1.0.6" > target/release/KA-Barbershop-Academic-Source.zip
           python -c "from pathlib import Path; from zipfile import ZipFile; p=Path('target/release/KA-Barbershop-Academic-Source.zip'); assert p.stat().st_size < 50_000_000; assert ZipFile(p).testzip() is None"
           cd target/release
           sha256sum KA-Barbershop-Academic-Source.zip >> SHA256SUMS.txt
@@ -65,7 +65,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          tag=v1.0.5
+          tag=v1.0.6
           tag_ref="refs/tags/$tag"
           existing_sha=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" |
             jq --arg tag_ref "$tag_ref" -r '.[] | select(.ref == $tag_ref) | .object.sha')
@@ -76,5 +76,5 @@ jobs:
             exit 1
           fi
           gh release create "$tag" KA-Barbershop.jar KA-Barbershop-Windows.zip KA-Barbershop-Academic-Source.zip SHA256SUMS.txt \
-            --verify-tag --title 'KA-Barbershop v1.0.5' \
-            --notes 'Simplifies booking and availability with automatic selections, inline search, and multi-day working hours. Extract the offline Windows x64 ZIP and run START.bat. Includes the executable JAR and compact academic source.'
+            --verify-tag --title 'KA-Barbershop v1.0.6' \
+            --notes 'Adds first-launch schedules, multi-barber working hours, date and time pickers, and shorter calendar booking. Extract the offline Windows x64 ZIP and run START.bat. Includes the executable JAR and compact academic source.'

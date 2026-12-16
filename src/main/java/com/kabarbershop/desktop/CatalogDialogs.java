@@ -22,14 +22,26 @@ final class CatalogDialogs {
     }
 
     static void barber(DesktopWindow window, Barber current) {
-        var initial = current == null ? new FormActions.Contact("", "", "")
-                : new FormActions.Contact(current.firstName(), current.lastName(), current.phoneNumber());
-        FormActions.contact(window, current == null ? "Add barber" : "Edit barber", initial, form -> {
-            if (current == null) {
-                window.data.catalog.createBarber(form.firstName(), form.lastName(), form.phone());
-            } else {
-                window.data.catalog.updateBarber(current.id(), form.firstName(), form.lastName(), form.phone());
-            }
+        if (current != null) {
+            var initial = new FormActions.Contact(current.firstName(), current.lastName(), current.phoneNumber());
+            FormActions.contact(window, "Edit barber", initial, form ->
+                    window.data.catalog.updateBarber(current.id(), form.firstName(), form.lastName(), form.phone()));
+            return;
+        }
+        var dialog = new EditDialog(window, "Add barber", "Save");
+        var first = dialog.text("First name", "");
+        var last = dialog.text("Last name", "");
+        var phone = dialog.text("Phone number", "");
+        var generate = new javax.swing.JCheckBox("Generate 30 days of working hours", WorkingHoursPreferences.load().automatic());
+        generate.setOpaque(false);
+        dialog.field("Work schedule", generate);
+        dialog.hint("Default hours vary by day. Fridays stay closed. Edit schedules in Availability.");
+        dialog.open(() -> {
+            var given = FormActions.required(first.getText(), "First name");
+            var family = FormActions.required(last.getText(), "Last name");
+            var number = FormActions.required(phone.getText(), "Phone number");
+            var schedule = generate.isSelected() ? window.shopNow().toLocalDate() : null;
+            return () -> window.data.catalog.createBarber(given, family, number, schedule);
         });
     }
 

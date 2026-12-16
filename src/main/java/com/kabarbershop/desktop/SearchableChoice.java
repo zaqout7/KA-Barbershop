@@ -17,6 +17,8 @@ final class SearchableChoice<T> {
     private final JTextField input;
     private final Function<T, String> label;
     private final boolean selectOnlyOption;
+    private java.util.function.BiPredicate<T, String> filter;
+    private String query = "";
     private List<T> rows = List.of();
     private List<T> matches = List.of();
     private T selection;
@@ -33,6 +35,7 @@ final class SearchableChoice<T> {
         this.label = label;
         this.prompt = prompt;
         this.selectOnlyOption = selectOnlyOption;
+        filter = (item, text) -> contains(label.apply(item), text);
         combo.setName(name);
         combo.getAccessibleContext().setAccessibleName(name);
         Theme.combo(combo);
@@ -50,11 +53,6 @@ final class SearchableChoice<T> {
             }
 
             @Override public Object getItem() {
-                String text = editor.getText().strip();
-                var exact = matches.stream().filter(item -> label.apply(item).equalsIgnoreCase(text)).toList();
-                if (exact.size() == 1) return option(exact.getFirst());
-                if (!text.isEmpty() && matches.size() == 1
-                        && contains(label.apply(matches.getFirst()), text)) return option(matches.getFirst());
                 return combo.getSelectedItem();
             }
         });
@@ -67,6 +65,13 @@ final class SearchableChoice<T> {
                 if (selection != null || combo.getSelectedIndex() == 0) input.selectAll();
             }
         });
+        input.registerKeyboardAction(event -> moveHighlight(1), javax.swing.KeyStroke.getKeyStroke("DOWN"), JTextField.WHEN_FOCUSED);
+        input.registerKeyboardAction(event -> moveHighlight(-1), javax.swing.KeyStroke.getKeyStroke("UP"), JTextField.WHEN_FOCUSED);
+        input.registerKeyboardAction(event -> accept(), javax.swing.KeyStroke.getKeyStroke("ENTER"), JTextField.WHEN_FOCUSED);
+        input.registerKeyboardAction(event -> {
+            if (combo.isPopupVisible()) combo.hidePopup();
+            else dialog.dispatchEvent(new java.awt.event.WindowEvent(dialog, java.awt.event.WindowEvent.WINDOW_CLOSING));
+        }, javax.swing.KeyStroke.getKeyStroke("ESCAPE"), JTextField.WHEN_FOCUSED);
         Controls.onText(input, this::typing);
         combo.addActionListener(event -> choiceChanged());
         dialog.field(name, combo);
@@ -74,11 +79,49 @@ final class SearchableChoice<T> {
     }
 
     T selected() { return selection; }
+    String query() { return query; }
+
+    void matching(java.util.function.BiPredicate<T, String> lookup) { filter = lookup; }
+
+    void choose(T item) { rows(rows, prompt, item); }
+
+    private void moveHighlight(int by) {
+        if (!combo.isPopupVisible()) combo.showPopup();
+        if (combo.getUI().getAccessibleChild(combo, 0) instanceof javax.swing.plaf.basic.ComboPopup popup
+                && popup.getList().getModel().getSize() > 1) {
+            var list = popup.getList();
+            int current = list.getSelectedIndex();
+            int next = current < 1 && by < 0 ? list.getModel().getSize() - 1
+                    : Math.clamp(current + by, 1, list.getModel().getSize() - 1);
+            list.setSelectedIndex(next);
+            list.ensureIndexIsVisible(next);
+        }
+    }
+
+    private void accept() {
+        T chosen = null;
+        if (combo.isPopupVisible() && combo.getUI().getAccessibleChild(combo, 0) instanceof javax.swing.plaf.basic.ComboPopup popup) {
+            Object pointed = popup.getList().getSelectedValue();
+            if (pointed instanceof EditDialog.Option<?> option && option.item() != null) {
+                chosen = matches.stream().filter(item -> item.equals(option.item())).findFirst().orElse(null);
+            }
+        }
+        if (chosen == null) {
+            var exact = matches.stream().filter(item -> label.apply(item).equalsIgnoreCase(query)).toList();
+            if (exact.size() == 1) chosen = exact.getFirst();
+            else if (matches.size() == 1 && !query.isBlank()) chosen = matches.getFirst();
+        }
+        if (chosen != null) {
+            combo.hidePopup();
+            choose(chosen);
+        }
+    }
 
     void onChange(Runnable action) { change = action; }
 
     void rows(List<T> values, String placeholder, T selected) {
         revision++;
+        query = "";
         rows = List.copyOf(values);
         matches = rows;
         prompt = placeholder;
@@ -108,8 +151,8 @@ final class SearchableChoice<T> {
         long request = ++revision;
         SwingUtilities.invokeLater(() -> {
             if (request != revision || !combo.isEnabled()) return;
-            String text = input.getText().strip();
-            matches = rows.stream().filter(item -> contains(label.apply(item), text)).toList();
+            query = input.getText().strip();
+            matches = rows.stream().filter(item -> query.isEmpty() || filter.test(item, query)).toList();
             updating = true;
             try {
                 EditDialog.choices(combo, matches, label, matches.isEmpty() ? "No matching choices" : prompt);
@@ -145,7 +188,8 @@ final class SearchableChoice<T> {
     }
 
     private void resultsHint() {
-        String hint = matches.size() + " of " + rows.size() + " choices. Type to search.";
+        String hint = matches.isEmpty() && !rows.isEmpty() ? "No matches. Clear or change the search."
+                : matches.size() + " of " + rows.size() + " choices. Type to search.";
         combo.setToolTipText(hint);
         input.setToolTipText(hint);
     }

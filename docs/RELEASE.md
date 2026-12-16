@@ -1,4 +1,4 @@
-# KA-Barbershop v1.0.5 release
+# KA-Barbershop v1.0.6 release
 
 ## Build and verify
 
@@ -21,6 +21,7 @@ scripts/verify-foundation.sh --business
 scripts/verify-foundation.sh --quality-data
 scripts/verify-foundation.sh --qa
 scripts/verify-foundation.sh --calendar
+scripts/verify-foundation.sh --usability
 scripts/verify-foundation.sh --managed
 scripts/verify-foundation.sh --local-config
 scripts/verify-foundation.sh
@@ -30,8 +31,8 @@ The Windows launcher has a quick diagnostic mode. From Command Prompt in the ext
 
 ## Publish the release
 
-Once the v1.0.5 PR is merged, use **Actions → Publish KA-Barbershop v1.0.5 → Run workflow** on `main`. Start the run from the intended merged release revision. The workflow checks out the selected `main` commit, builds the two runnable packages, archives the academic source, and verifies the checksums, and publishes `v1.0.5` for that exact SHA. It stops if the version tag already points elsewhere. Build steps only need read access. The publish job has write access to create the release and upload its assets.
+Once the v1.0.6 PR is merged, use **Actions → Publish KA-Barbershop v1.0.6 → Run workflow** on `main`. Start the run from the intended merged release revision. The workflow checks out the selected `main` commit, builds the two runnable packages, archives the academic source, verifies the checksums, and publishes `v1.0.6` for that exact SHA. It stops if the version tag already points elsewhere. Build steps only need read access. The publish job has write access to create the release and upload its assets.
 
 Verify that the release appears under **Releases**, that the tag SHA is the merged release SHA, and that all four files are downloadable from the release. Check their SHA-256 hashes after downloading. [Windows installation](INSTALLATION.md) · [Database setup](DATABASE_SETUP.md) · [Project guide](PROJECT_GUIDE.md) · [Viva guide](VIVA_GUIDE.md) · [Demo guide](DEMO_GUIDE.md)
 
-The compact academic ZIP is archived from the verified `submission/clean-v1.0.5` branch. The Windows release workflow builds the offline distribution on an x64 Windows runner.
+The compact academic ZIP is archived from the verified `submission/clean-v1.0.6` branch. The Windows release workflow builds the offline distribution on an x64 Windows runner.

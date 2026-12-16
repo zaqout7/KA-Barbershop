@@ -111,3 +111,9 @@ Visual checks used Linux/Xvfb. All-time views remain unpaginated, and slot selec
 - The focused calendar suite passed keyboard selection, service-first filtering, actual calendar booking, dynamic barber lifecycle, precise timestamps, working-day presets, overnight hours, and multi-day rollback. The database, large-data, and full Swing QA suites passed, including concurrency, persistence, outages, and empty states.
 - Java 21.0.13, Maven 3.9.12, PostgreSQL 17.12, and pgJDBC 42.7.15 were used for verification. The v1.0.4 and v1.0.5 Overview and appointment list comparisons match pixel for pixel. The only calendar difference at both captured sizes is the New appointment button. [Before and after screenshots](screenshots/v1.0.5/README.md)
 - The packaged foundation smoke test passed. Managed startup preserved data after restart and relocation and coexisted with an existing PostgreSQL instance. The saved-connection regression passed across fresh JVMs, including invalid credentials and outage handling.
+
+# v1.0.6 receptionist workflows
+
+- Captured the matching v1.0.5 and v1.0.6 workflows at 980×620, 1280×720, 1600×900 and 1920×1080. Pixel comparisons for Overview and Calendar show differences confined to their date-control rows. The sidebar matches at all four sizes.
+- Measured actual Robot input on both builds. Setting the same working hours for five barbers took 100 clicks on v1.0.5 and 10 clicks on v1.0.6. [Measurement details and limits](USABILITY_V106.md) · [Screenshots](screenshots/v1.0.6/README.md)
+- Passed the focused calendar and receptionist tests, all six native database groups, the larger-data checks, and managed startup. Managed startup booked a 45-minute service immediately and preserved the booking, financial amounts, and manual availability changes across a restart and installation move. The Swing QA suite checked eight workspaces, CRUD, reporting, filters, concurrency, recovery, and compact layouts.

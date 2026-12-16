@@ -24,7 +24,7 @@ final class AppointmentsScreen extends Screen {
 
     private final JTextField search = Controls.input("Search appointments", 18);
     private final JComboBox<StatusChoice> status;
-    private final Controls.Range dates = new Controls.Range();
+    private final Controls.Range dates;
     private final DataTable<ScheduleEntry> table = new DataTable<>("Appointments table",
             time("Starts", 150, ScheduleEntry::start),
             col("Customer", 126, ScheduleEntry::customer), col("Barber", 119, ScheduleEntry::barber),
@@ -39,6 +39,7 @@ final class AppointmentsScreen extends Screen {
 
     AppointmentsScreen(DesktopWindow window) {
         super(window);
+        dates = new Controls.Range(() -> window.shopNow().toLocalDate());
         List<StatusChoice> choices = new ArrayList<>();
         choices.add(new StatusChoice(null));
         for (AppointmentStatus value : AppointmentStatus.values()) {

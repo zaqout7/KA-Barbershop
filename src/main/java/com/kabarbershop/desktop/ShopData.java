@@ -11,6 +11,7 @@ import com.kabarbershop.database.Database;
 import com.kabarbershop.database.ReportingDao;
 import com.kabarbershop.database.ReviewDao;
 import com.kabarbershop.database.ServiceDao;
+import com.kabarbershop.database.WorkingHoursService;
 import com.kabarbershop.model.Barber;
 import java.util.Comparator;
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.List;
 final class ShopData {
     final CatalogService catalog;
     final SchedulingService scheduler;
+    final WorkingHoursService workingHours;
     final ReviewService reviewService;
     final CustomerDao customers;
     final BarberDao barbers;
@@ -30,6 +32,7 @@ final class ShopData {
     ShopData(Database database) {
         catalog = new CatalogService(database);
         scheduler = new SchedulingService(database);
+        workingHours = new WorkingHoursService(database);
         reviewService = new ReviewService(database);
         customers = new CustomerDao(database);
         barbers = new BarberDao(database);

@@ -197,6 +197,130 @@ public final class SchedulingService {
         });
     }
 
+    /** The shown reservation and underlying slot snapshots. An ordinary slot is kept whole. */
+    public record BookingTime(List<Availability> pieces, LocalDateTime end) {
+        public BookingTime {
+            pieces = List.copyOf(pieces);
+            if (pieces.isEmpty()) throw new IllegalArgumentException("Choose a time slot.");
+        }
+
+        public LocalDateTime start() { return pieces.getFirst().start(); }
+        public boolean extendsSlot() { return pieces.size() > 1; }
+    }
+
+    public List<BookingTime> bookingTimes(int offeringId, Integer customerId, Integer excludedAppointmentId,
+                                          LocalDateTime notBefore) {
+        return database.read(connection -> {
+            BarberService offering = offerings.require(connection, offeringId);
+            int minutes = services.require(connection, offering.serviceId()).durationMinutes();
+            var pieces = availability.pieces(connection, offering.barberId(), customerId, excludedAppointmentId, notBefore);
+            var result = new ArrayList<BookingTime>();
+            // Each unreferenced run ends at history, a gap, or an overlap. Finding the end once avoids rescanning long runs.
+            int runEnd = 0;
+            int lastPiece = 0;
+            for (int i = 0; i < pieces.size(); i++) {
+                var first = pieces.get(i);
+                var slot = first.slot();
+                var requiredEnd = slot.start().plusMinutes(minutes);
+                if (!slot.end().isBefore(requiredEnd)) {
+                    result.add(new BookingTime(List.of(slot), slot.end()));
+                } else if (!first.historical()) {
+                    if (i >= runEnd) {
+                        runEnd = i + 1;
+                        while (runEnd < pieces.size() && !pieces.get(runEnd).historical()
+                                && pieces.get(runEnd - 1).slot().end().equals(pieces.get(runEnd).slot().start())) runEnd++;
+                        lastPiece = i;
+                    }
+                    if (pieces.get(runEnd - 1).slot().end().isBefore(requiredEnd)) continue;
+                    lastPiece = Math.max(lastPiece, i);
+                    while (pieces.get(lastPiece).slot().end().isBefore(requiredEnd)) lastPiece++;
+                    result.add(new BookingTime(pieces.subList(i, lastPiece + 1).stream()
+                            .map(AvailabilityDao.Piece::slot).toList(), requiredEnd));
+                }
+            }
+            return List.copyOf(result);
+        });
+    }
+
+    public Appointment book(int customerId, BarberService offering, BookingTime time, BookingChannel channel) {
+        return database.write(connection -> {
+            customers.require(connection, customerId);
+            return bookAt(connection, customerId, offering, time, channel);
+        });
+    }
+
+    public Appointment bookNewCustomer(String firstName, String lastName, String phone, BarberService offering,
+                                       BookingTime time, BookingChannel channel) {
+        return database.write(connection -> {
+            var customer = CatalogService.insertCustomer(connection, customers, firstName, lastName, phone);
+            return bookAt(connection, customer.id(), offering, time, channel);
+        });
+    }
+
+    private Appointment bookAt(Connection connection, int customer, BarberService offering, BookingTime time,
+                               BookingChannel channel) throws SQLException {
+        Availability slot = materialize(connection, time, offering);
+        return book(connection, customer, offering.id(), offering, slot.id(), slot, channel, quote(offering));
+    }
+
+    public Appointment reschedule(Appointment shown, BookingTime time) {
+        return database.write(connection -> {
+            var current = appointments.require(connection, shown.id());
+            requireUnchangedAppointment(shown, current);
+            requireUpcoming(current);
+            var offering = offerings.require(connection, current.barberServiceId());
+            var original = availability.require(connection, current.availabilityId());
+            if (offering.barberId() != original.barberId()) {
+                throw new BusinessException("The original appointment has conflicting barber records. Resolve them first.");
+            }
+            Availability target = materialize(connection, time, offering);
+            validateBooking(connection, current.customerId(), offering, target, current.id());
+            return appointments.reschedule(connection, current.id(), target.id());
+        });
+    }
+
+    private Availability materialize(Connection connection, BookingTime time, BarberService expected) throws SQLException {
+        var first = time.pieces().getFirst();
+        if (!time.extendsSlot()) {
+            var existing = availability.require(connection, first.id());
+            requireUnchangedSlot(first, existing);
+            if (!time.end().equals(first.end())) throw new BusinessException("The time slot changed. Refresh your choices.");
+            return existing;
+        }
+
+        AvailabilityDao.lockForWrite(connection);
+        try (var lock = connection.prepareStatement("LOCK TABLE appointment IN SHARE ROW EXCLUSIVE MODE")) {
+            lock.execute();
+        }
+        var offering = offerings.require(connection, expected.id());
+        if (offering.barberId() != expected.barberId() || offering.serviceId() != expected.serviceId()) {
+            throw new BusinessException("The service assignment changed. Refresh the booking choices.");
+        }
+        int minutes = services.require(connection, offering.serviceId()).durationMinutes();
+        if (!time.end().equals(first.start().plusMinutes(minutes))) {
+            throw new BusinessException("The service duration changed. Refresh the booking choices.");
+        }
+        LocalDateTime previousEnd = first.start();
+        for (Availability shown : time.pieces()) {
+            var current = availability.require(connection, shown.id());
+            requireUnchangedSlot(shown, current);
+            if (current.barberId() != offering.barberId() || !current.start().equals(previousEnd)
+                    || !current.start().isBefore(time.end()) || availability.hasAppointments(connection, shown.id())) {
+                throw new BusinessException("The adjacent slots changed or have appointment history. Choose another time.");
+            }
+            previousEnd = current.end();
+        }
+        if (previousEnd.isBefore(time.end())) throw new BusinessException("The selected time is no longer long enough.");
+        for (int i = 1; i < time.pieces().size(); i++) availability.delete(connection, time.pieces().get(i).id());
+        rejectOverlappingWindow(connection, first.barberId(), first.start(), time.end(), first.id());
+        var result = availability.update(connection, first.id(), first.start(), time.end());
+        if (previousEnd.isAfter(time.end())) {
+            rejectOverlappingWindow(connection, first.barberId(), time.end(), previousEnd, null);
+            availability.insert(connection, first.barberId(), time.end(), previousEnd);
+        }
+        return result;
+    }
+
     public Appointment reschedule(int appointmentId, int newAvailabilityId) {
         return reschedule(appointmentId, null, newAvailabilityId, null);
     }
